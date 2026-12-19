@@ -1,4 +1,5 @@
 import re
+from pathlib import Path
 
 import joblib
 import pandas as pd
@@ -7,8 +8,9 @@ from sklearn.metrics.pairwise import cosine_similarity
 
 from ml.skills import ALL_SKILLS
 
-classifier = joblib.load("models/classifier.joblib")
-regressor = joblib.load("models/regressor.joblib")
+MODELS_DIR = Path(__file__).resolve().parents[2] / "models"
+classifier = joblib.load(MODELS_DIR / "classifier.joblib")
+regressor = joblib.load(MODELS_DIR / "regressor.joblib")
 
 FEATURES = [
     "skill_overlap",
