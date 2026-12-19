@@ -1,4 +1,5 @@
-from fastapi import FastAPI
+﻿from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import Base, engine
 from app.models import analysis as analysis_model
@@ -9,6 +10,16 @@ from app.routers import analysis, auth, resumes
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="JobFit AI")
+
+# CORS - frontend (localhost:5173) ko backend access dene ke liye
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 app.include_router(auth.router)
 app.include_router(resumes.router)
 app.include_router(analysis.router)
