@@ -70,7 +70,7 @@ function Dashboard() {
     <div className="min-h-screen bg-bg">
       {/* Top bar */}
       <header className="bg-white/90 backdrop-blur border-b border-gray-100 sticky top-0 z-10">
-        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
           <h1 className="font-display text-2xl font-extrabold gradient-text">
             JobFit AI
           </h1>
@@ -88,7 +88,7 @@ function Dashboard() {
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-6 py-10">
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
         <div className="animate-fade-up flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 className="font-display text-3xl font-extrabold text-ink">
@@ -99,9 +99,7 @@ function Dashboard() {
             </p>
           </div>
           <button
-            onClick={() =>
-              setNotice("New Analysis screen agla step hai — pehle Dashboard check kar lo.")
-            }
+            onClick={() => navigate("/analysis/new")}
             className="btn-primary text-white font-semibold px-6 py-3 rounded-xl"
           >
             + New Analysis
