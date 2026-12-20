@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { apiRequest } from "../api"
-import { AppNav, ErrorBanner, ScoreRing, SkillChips, Spinner } from "../components/ui"
+import { AppNav, BackLink, ErrorBanner, ScoreRing, SkillChips, Spinner } from "../components/ui"
 
 const MIN_JD_LENGTH = 30
 
@@ -73,7 +73,14 @@ function NewAnalysis() {
     <div className="min-h-screen overflow-x-clip bg-bg">
       <AppNav backTo="/dashboard" />
 
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
+        <div className="mb-4 flex flex-wrap items-center gap-1 animate-fade-up">
+          <BackLink to="/dashboard" className="-ml-3">Back to dashboard</BackLink>
+          <span className="text-sm font-semibold text-slate-400" aria-hidden="true">/</span>
+          <BackLink to="/">Home</BackLink>
+          <span className="text-sm font-semibold text-slate-400" aria-hidden="true">/</span>
+          <span className="px-2 text-sm font-bold text-ink" aria-current="page">New analysis</span>
+        </div>
         <div className="max-w-2xl animate-fade-up">
           <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-accent">New analysis</p>
           <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
@@ -216,13 +223,14 @@ function NewAnalysis() {
                 )}
 
                 <div className="mt-7 flex flex-wrap gap-3">
-                  <Link to="/dashboard" className="rounded-2xl border border-slate-300 px-5 py-3 text-sm font-extrabold text-primary transition hover:border-primary hover:bg-blue-50">
-                    View dashboard history
+                  <Link to="/dashboard" className="btn-primary inline-flex items-center gap-2 rounded-2xl px-5 py-3 text-sm font-extrabold text-white">
+                    <span className="relative z-[2]">Back to dashboard</span>
                   </Link>
-                  <button type="button" onClick={() => { setResult(null); setJobDescription("") }}
-                    className="rounded-2xl px-5 py-3 text-sm font-extrabold text-slate-600 transition hover:bg-slate-100">
+                  <button type="button" onClick={() => { setResult(null); setJobDescription(""); window.scrollTo({ top: 0, behavior: "smooth" }) }}
+                    className="rounded-2xl border border-slate-300 px-5 py-3 text-sm font-extrabold text-primary transition hover:border-primary hover:bg-blue-50">
                     Analyze another role
                   </button>
+                  <BackLink to="/">Back to home</BackLink>
                 </div>
               </div>
             )}

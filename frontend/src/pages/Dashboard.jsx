@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { apiRequest } from "../api"
-import { AppNav, ErrorBanner, LabelBadge } from "../components/ui"
+import { AppNav, BackLink, ErrorBanner, LabelBadge } from "../components/ui"
 
 function scoreColor(score) {
   if (score >= 70) return "text-strong"
@@ -80,22 +80,33 @@ function Dashboard() {
     <div className="min-h-screen overflow-x-clip bg-bg">
       <AppNav userName={user?.name} onLogout={handleLogout} />
 
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
-        <div className="flex flex-wrap items-end justify-between gap-5 animate-fade-up">
+      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
+        <div className="mb-4 flex items-center gap-1 animate-fade-up">
+          <BackLink to="/" className="-ml-3">Back to home</BackLink>
+          <span className="text-sm font-semibold text-slate-400" aria-hidden="true">/</span>
+          <span className="px-2 text-sm font-bold text-ink" aria-current="page">Dashboard</span>
+        </div>
+        <div className="hero-mesh relative overflow-hidden rounded-[2rem] px-6 py-9 text-white shadow-xl shadow-blue-950/20 animate-fade-up sm:px-9">
+          <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+            <div className="mesh-orb absolute -right-16 -top-24 h-64 w-64 rounded-full bg-teal-400/25 blur-3xl" />
+            <div className="mesh-orb-slow absolute -bottom-28 left-1/3 h-56 w-56 rounded-full bg-blue-500/25 blur-3xl" />
+          </div>
+          <div className="relative flex flex-wrap items-end justify-between gap-5">
           <div className="min-w-0">
-            <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-accent">Dashboard</p>
-            <h1 className="mt-2 break-words font-display text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
+            <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-teal-300">Dashboard</p>
+            <h1 className="mt-2 break-words font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
               {firstName ? `Welcome back, ${firstName}` : "Welcome back"}
             </h1>
-            <p className="mt-2 max-w-xl leading-7 text-muted">
+            <p className="mt-2 max-w-xl leading-7 text-slate-300">
               Track your resume–job match scores and see how each role compares.
             </p>
           </div>
           <Link to="/analysis/new"
             className="btn-primary inline-flex items-center gap-2 rounded-2xl px-6 py-3.5 font-display text-base font-extrabold text-white">
             <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-            New analysis
+            <span className="relative z-[2]">New analysis</span>
           </Link>
+          </div>
         </div>
 
         <div className="mt-6"><ErrorBanner message={error} /></div>
@@ -128,7 +139,7 @@ function Dashboard() {
                 Run your first analysis to see your match score, matched skills and the gaps worth closing.
               </p>
               <Link to="/analysis/new" className="btn-primary mt-7 inline-flex rounded-2xl px-6 py-3.5 font-display text-base font-extrabold text-white">
-                Analyze your first role
+                <span className="relative z-[2]">Analyze your first role</span>
               </Link>
             </div>
           ) : (
