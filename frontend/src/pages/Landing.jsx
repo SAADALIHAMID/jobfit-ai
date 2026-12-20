@@ -48,9 +48,9 @@ function Arrow() {
 
 function HeroPreview() {
   return (
-    <div className="relative mx-auto w-full max-w-xl px-1 pb-10 pt-2 sm:px-6 lg:max-w-none">
+    <div className="relative mx-auto w-full max-w-xl px-1 pb-2 pt-2 sm:px-6 md:pb-24 md:pt-14 lg:max-w-none">
       {/* Floating job-match card */}
-      <div className="glass-dark float-y-slow absolute -top-3 right-0 z-20 hidden items-center gap-3 rounded-2xl px-4 py-3 shadow-2xl shadow-black/40 min-[480px]:flex sm:right-2" aria-hidden="true">
+      <div className="float-y-slow absolute right-2 top-0 z-20 hidden items-center gap-3 rounded-2xl border border-white/25 bg-[#0A1638]/95 px-4 py-3 shadow-2xl shadow-black/50 md:flex lg:right-6" aria-hidden="true">
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-teal-400/20 text-teal-300">
           <Icon className="h-5 w-5"><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></Icon>
         </span>
@@ -96,17 +96,17 @@ function HeroPreview() {
       </div>
 
       {/* Floating skill-gap card */}
-      <div className="glass-dark float-y-late absolute -bottom-1 left-0 z-20 flex items-center gap-3 rounded-2xl px-4 py-3 shadow-2xl shadow-black/40 sm:left-2" aria-hidden="true">
+      <div className="float-y-late absolute bottom-12 left-2 z-20 hidden items-center gap-3 rounded-2xl border border-white/25 bg-[#0A1638]/95 px-4 py-3 shadow-2xl shadow-black/50 md:flex lg:left-6" aria-hidden="true">
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-blue-400/20 text-blue-300">
           <Icon className="h-5 w-5"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></Icon>
         </span>
         <span className="min-w-0">
           <span className="block text-sm font-extrabold text-white">Skill gap found</span>
-          <span className="block text-xs font-semibold text-slate-300">1 skill to close · TensorFlow</span>
+          <span className="block text-xs font-semibold text-slate-200">1 skill to close · TensorFlow</span>
         </span>
       </div>
 
-      <p className="relative z-0 mt-8 text-center text-xs font-medium text-slate-400">Illustrative result preview</p>
+      <p className="mt-5 text-center text-xs font-medium text-slate-400 md:absolute md:inset-x-0 md:bottom-0 md:mt-0">Illustrative result preview</p>
     </div>
   )
 }
@@ -206,7 +206,7 @@ function Landing() {
         <StatsBand />
 
         {/* ---------- How it works ---------- */}
-        <section id="how-it-works" className="scroll-mt-28 bg-bg py-20 sm:py-24">
+        <section id="how-it-works" className="scroll-mt-28 bg-bg pb-12 pt-16 sm:pb-14 sm:pt-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <Reveal className="max-w-2xl">
               <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-accent">How it works</p>
@@ -218,7 +218,7 @@ function Landing() {
                 role you are targeting.
               </p>
             </Reveal>
-            <div className="relative mt-14 grid gap-6 md:grid-cols-3">
+            <div className="relative mt-10 grid gap-6 md:grid-cols-3">
               {STEPS.map((step, i) => (
                 <Reveal key={step.n} delay={`reveal-d${i}`} className="min-w-0">
                   <article className={`card-hover relative h-full rounded-[1.75rem] border border-slate-200 bg-white p-7 shadow-sm ${i < 2 ? "step-line" : ""}`}>
@@ -238,7 +238,7 @@ function Landing() {
         </section>
 
         {/* ---------- Features: bento grid ---------- */}
-        <section id="features" className="scroll-mt-28 bg-white py-20 sm:py-24">
+        <section id="features" className="scroll-mt-28 bg-white pb-16 pt-12 sm:pb-20 sm:pt-14">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <Reveal className="mx-auto max-w-2xl text-center">
               <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-accent">Features</p>
@@ -250,7 +250,7 @@ function Landing() {
               </p>
             </Reveal>
 
-            <div className="mt-14 grid gap-5 md:grid-cols-3">
+            <div className="mt-10 grid gap-5 md:grid-cols-3">
               {/* Large bento cell */}
               <Reveal className="min-w-0 md:col-span-2">
                 <article className="bento-glow card-hover h-full rounded-[1.75rem] border border-slate-200 bg-gradient-to-br from-blue-50 via-white to-teal-50 p-7 shadow-sm sm:p-9">
@@ -281,6 +281,15 @@ function Landing() {
                     Matched, missing and extra skills are listed individually, so you know exactly
                     what to learn or highlight next.
                   </p>
+                  <div className="mt-5 space-y-2.5" aria-hidden="true">
+                    {[["Matched", "Python · FastAPI · RAG", "border-green-200 bg-green-50 text-green-800"],
+                      ["Missing", "TensorFlow", "border-red-200 bg-red-50 text-red-800"],
+                      ["Extra strength", "LangChain · PostgreSQL", "border-blue-200 bg-blue-50 text-primary-dark"]].map(([k, v, cls]) => (
+                      <div key={k} className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-bold ${cls}`}>
+                        <span className="uppercase tracking-wide">{k}</span><span>{v}</span>
+                      </div>
+                    ))}
+                  </div>
                 </article>
               </Reveal>
 
@@ -294,6 +303,7 @@ function Landing() {
                     Every analysis is stored on your dashboard. Compare roles side by side and track
                     how your match improves over time.
                   </p>
+                  <div className="mt-5 flex flex-wrap gap-2" aria-hidden="true">{["71% · AI Engineer","64% · ML Engineer","82% · Python Developer"].map((s)=>(<span key={s} className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700">{s}</span>))}</div>
                 </article>
               </Reveal>
 
@@ -307,6 +317,7 @@ function Landing() {
                     JWT authentication protects your account, and your resumes and analyses are
                     visible only to you — never shared with employers.
                   </p>
+                  <div className="mt-5 flex flex-wrap gap-2" aria-hidden="true">{["JWT secured","Owner-only access","No employer sharing"].map((s)=>(<span key={s} className="rounded-full border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-800">{s}</span>))}</div>
                 </article>
               </Reveal>
 
@@ -320,6 +331,7 @@ function Landing() {
                     Upload, paste, and read your result in under 30 seconds — including a concrete
                     next step based on your biggest skill gaps.
                   </p>
+                  <div className="mt-5 flex flex-wrap gap-2" aria-hidden="true">{["Upload PDF","Paste role","Read score"].map((s,i)=>(<span key={s} className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold text-primary-dark">{i+1}. {s}</span>))}</div>
                 </article>
               </Reveal>
             </div>
@@ -370,17 +382,17 @@ function Landing() {
                               <span className="ml-2 rounded-full bg-teal-400/15 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-teal-300">Selected</span>
                             )}
                           </p>
-                          <p className={`font-display text-lg font-extrabold tabular-nums ${m.winner ? "text-teal-300" : "text-slate-200"}`}>
+                          <p className={`font-display text-lg font-extrabold tabular-nums ${m.winner ? "text-teal-300" : "text-white"}`}>
                             <CountUp end={m.score} decimals={1} suffix="%" />
                           </p>
                         </div>
                         <div className="mt-2 h-3 overflow-hidden rounded-full bg-white/10" role="img" aria-label={`${m.name} test accuracy ${m.score} percent`}>
                           <div
-                            className={`bar-fill h-full rounded-full ${m.winner ? "bg-gradient-to-r from-sky-400 to-teal-300" : "bg-slate-400/70"}`}
+                            className={`bar-fill h-full rounded-full ${m.winner ? "bg-gradient-to-r from-sky-400 to-teal-300" : "bg-gradient-to-r from-slate-300 to-sky-400"}`}
                             style={{ "--bar-w": `${m.score}%` }}
                           />
                         </div>
-                        <p className="mt-1.5 text-xs font-medium text-slate-400">{m.note}</p>
+                        <p className="mt-1.5 text-xs font-semibold text-slate-300">{m.note}</p>
                       </div>
                     ))}
                   </div>

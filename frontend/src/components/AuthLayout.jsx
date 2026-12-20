@@ -10,11 +10,11 @@ export default function AuthLayout({ eyebrow, title, subtitle, panelTitle, panel
           <div className="mesh-orb absolute -left-24 -top-24 h-96 w-96 rounded-full bg-blue-500/25 blur-3xl" />
           <div className="mesh-orb-slow absolute -right-20 bottom-10 h-80 w-80 rounded-full bg-teal-400/20 blur-3xl" />
         </div>
-        <div className="relative mx-auto w-full max-w-lg px-12 py-14 animate-fade-up">
+        <div className="relative mx-auto w-full max-w-lg px-12 py-10 animate-fade-up">
           <Logo light />
-          <h1 className="mt-12 font-display text-5xl font-extrabold leading-[1.08] tracking-tight">{panelTitle}</h1>
+          <h1 className="mt-8 font-display text-4xl font-extrabold leading-[1.08] tracking-tight xl:text-5xl">{panelTitle}</h1>
           <p className="mt-5 text-lg leading-8 text-slate-300">{panelText}</p>
-          <ul className="mt-9 space-y-4 text-slate-200">
+          <ul className="mt-7 space-y-3 text-slate-200">
             {["Match scores from a trained ML model", "Exact matched and missing skills", "History across every role you test"].map((item) => (
               <li key={item} className="flex items-center gap-3">
                 <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-teal-400/15 text-teal-300">
@@ -24,7 +24,7 @@ export default function AuthLayout({ eyebrow, title, subtitle, panelTitle, panel
               </li>
             ))}
           </ul>
-          <div className="glass-dark mt-12 flex items-center gap-5 rounded-3xl px-6 py-5">
+          <div className="glass-dark mt-8 flex items-center gap-5 rounded-3xl px-6 py-4">
             <p className="font-display text-4xl font-extrabold tabular-nums">97%</p>
             <p className="text-sm leading-6 text-slate-300">
               Test accuracy of the selected Gradient Boosting model on our labelled dataset.
@@ -56,9 +56,6 @@ export default function AuthLayout({ eyebrow, title, subtitle, panelTitle, panel
             {children}
             <p className="mt-7 text-center text-sm text-muted">{footer}</p>
           </div>
-          <p className="mt-6 text-center text-sm text-muted">
-            <BackLink to="/">Back to home</BackLink>
-          </p>
         </div>
       </main>
     </div>
