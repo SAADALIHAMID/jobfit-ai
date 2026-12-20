@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { apiRequest } from "../api"
-import { ErrorBanner, Spinner } from "../components/ui"
+import { ErrorBanner, PasswordInput, Spinner } from "../components/ui"
 import AuthLayout, { inputClass } from "../components/AuthLayout"
 
 function Signup() {
@@ -56,7 +56,7 @@ function Signup() {
         </div>
         <div>
           <label htmlFor="password" className="text-sm font-bold text-ink">Password</label>
-          <input id="password" type="password" required autoComplete="new-password" value={password}
+          <PasswordInput id="password" autoComplete="new-password" value={password}
             onChange={(e) => setPassword(e.target.value)} placeholder="Create a password" className={inputClass} />
           <p className="mt-2 text-xs font-medium text-muted">Use at least 6 characters.</p>
         </div>
