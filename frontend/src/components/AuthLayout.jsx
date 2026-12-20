@@ -1,32 +1,55 @@
 import { Link } from "react-router-dom"
-import { Logo } from "./ui"
+import { BackLink, Logo } from "./ui"
 
 export default function AuthLayout({ eyebrow, title, subtitle, panelTitle, panelText, children, footer }) {
+  const signedIn = Boolean(localStorage.getItem("token"))
   return (
     <div className="grid min-h-screen bg-bg lg:grid-cols-2">
-      <section className="relative hidden overflow-hidden bg-gradient-to-br from-primary-dark via-primary to-accent lg:flex lg:items-center">
-        <div className="pointer-events-none absolute -left-24 -top-24 h-96 w-96 rounded-full bg-white/10 animate-float" aria-hidden="true" />
-        <div className="pointer-events-none absolute -right-20 bottom-10 h-80 w-80 rounded-full bg-teal-300/20 animate-float" aria-hidden="true" />
-        <div className="relative mx-auto max-w-lg px-12 text-white animate-fade-up">
+      <section className="hero-mesh relative hidden overflow-hidden text-white lg:flex lg:items-center">
+        <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+          <div className="mesh-orb absolute -left-24 -top-24 h-96 w-96 rounded-full bg-blue-500/25 blur-3xl" />
+          <div className="mesh-orb-slow absolute -right-20 bottom-10 h-80 w-80 rounded-full bg-teal-400/20 blur-3xl" />
+        </div>
+        <div className="relative mx-auto w-full max-w-lg px-12 py-14 animate-fade-up">
           <Logo light />
-          <h1 className="mt-10 font-display text-5xl font-extrabold leading-tight tracking-tight">{panelTitle}</h1>
-          <p className="mt-5 text-lg leading-8 text-blue-50/90">{panelText}</p>
-          <ul className="mt-8 space-y-4 text-blue-50">
+          <h1 className="mt-12 font-display text-5xl font-extrabold leading-[1.08] tracking-tight">{panelTitle}</h1>
+          <p className="mt-5 text-lg leading-8 text-slate-300">{panelText}</p>
+          <ul className="mt-9 space-y-4 text-slate-200">
             {["Match scores from a trained ML model", "Exact matched and missing skills", "History across every role you test"].map((item) => (
               <li key={item} className="flex items-center gap-3">
-                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white/15">
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-teal-400/15 text-teal-300">
                   <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 13 4 4L19 7" /></svg>
                 </span>
                 <span className="font-medium">{item}</span>
               </li>
             ))}
           </ul>
+          <div className="glass-dark mt-12 flex items-center gap-5 rounded-3xl px-6 py-5">
+            <p className="font-display text-4xl font-extrabold tabular-nums">97%</p>
+            <p className="text-sm leading-6 text-slate-300">
+              Test accuracy of the selected Gradient Boosting model on our labelled dataset.
+            </p>
+          </div>
         </div>
       </section>
-      <main className="flex items-center justify-center px-4 py-10 sm:px-6">
-        <div className="w-full max-w-md animate-fade-up">
-          <div className="mb-8 lg:hidden"><Logo /></div>
-          <div className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/60 sm:p-9">
+
+      <main className="relative flex items-center justify-center overflow-hidden px-4 py-8 sm:px-6 sm:py-10">
+        <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+          <div className="absolute -right-28 -top-28 h-72 w-72 rounded-full bg-teal-200/40 blur-3xl" />
+          <div className="absolute -bottom-32 -left-24 h-72 w-72 rounded-full bg-blue-200/40 blur-3xl" />
+        </div>
+        <div className="relative w-full max-w-md animate-fade-up">
+          {/* Always-visible way back */}
+          <div className="mb-6 flex items-center justify-between gap-3">
+            <BackLink to="/" className="-ml-3">Back to home</BackLink>
+            {signedIn && (
+              <Link to="/dashboard" className="rounded-xl px-3 py-2 text-sm font-bold text-primary transition hover:bg-blue-50">
+                Dashboard
+              </Link>
+            )}
+          </div>
+          <div className="mb-7 lg:hidden"><Logo /></div>
+          <div className="rounded-[2rem] border border-slate-200 bg-white/95 p-6 shadow-2xl shadow-slate-300/50 backdrop-blur sm:p-9">
             <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-accent">{eyebrow}</p>
             <h2 className="mt-3 font-display text-3xl font-extrabold tracking-tight text-ink">{title}</h2>
             <p className="mt-2 leading-7 text-muted">{subtitle}</p>
@@ -34,7 +57,7 @@ export default function AuthLayout({ eyebrow, title, subtitle, panelTitle, panel
             <p className="mt-7 text-center text-sm text-muted">{footer}</p>
           </div>
           <p className="mt-6 text-center text-sm text-muted">
-            <Link to="/" className="font-semibold hover:text-primary">← Back to home</Link>
+            <BackLink to="/">Back to home</BackLink>
           </p>
         </div>
       </main>

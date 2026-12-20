@@ -1,93 +1,203 @@
-import { Link } from "react-router-dom"
+import { useEffect, useRef, useState } from "react"
+import { Link, useLocation, useNavigate } from "react-router-dom"
+
+/* Section links push a real React Router history entry with a hash instead
+   of plain <a href="#...">, so browser Back returns correctly.
+   ScrollManager in App.jsx performs the scroll for the hash. */
+export function SectionLink({ section, className = "", children }) {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const hash = `#${section}`
+  function handleClick(e) {
+    e.preventDefault()
+    if (location.pathname === "/" && location.hash === hash) {
+      document.getElementById(section)?.scrollIntoView({ behavior: "smooth", block: "start" })
+      return
+    }
+    navigate({ pathname: "/", hash })
+  }
+  return <a href={`/${hash}`} onClick={handleClick} className={className}>{children}</a>
+}
 
 export function Logo({ light = false }) {
   return (
-    <Link to="/" className="inline-flex items-center gap-2.5 shrink-0" aria-label="JobFit AI home">
-      <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-primary to-accent shadow-lg shadow-teal-600/25">
+    <Link to="/" className="inline-flex shrink-0 items-center gap-2.5" aria-label="JobFit AI — back to home">
+      <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-blue-600 via-primary to-accent shadow-lg shadow-teal-500/30 ring-1 ring-white/25">
         <svg className="h-5 w-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M4 20V10" /><path d="M10 20V4" /><path d="M16 20v-7" /><path d="M22 20H2" />
         </svg>
       </span>
       <span className={`font-display text-xl font-extrabold tracking-tight ${light ? "text-white" : "text-ink"}`}>
-        JobFit<span className="text-accent"> AI</span>
+        JobFit<span className="text-teal-400"> AI</span>
       </span>
     </Link>
   )
 }
 
+const SECTIONS = [["how-it-works", "How it works"], ["features", "Features"], ["model", "The model"]]
+
 export function PublicNav() {
   const signedIn = Boolean(localStorage.getItem("token"))
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/85 backdrop-blur-xl">
+    <header className="sticky top-0 z-50 border-b border-white/10 bg-[#050B24]/85 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-        <Logo />
-        <nav className="hidden items-center gap-8 text-sm font-semibold text-slate-600 md:flex" aria-label="Primary">
-          <a href="#how-it-works" className="transition hover:text-primary">How it works</a>
-          <a href="#features" className="transition hover:text-primary">Features</a>
-          <a href="#model" className="transition hover:text-primary">The model</a>
+        <Logo light />
+        <nav className="hidden items-center gap-8 text-sm font-semibold text-slate-200 md:flex" aria-label="Primary">
+          {SECTIONS.map(([id, label]) => (
+            <SectionLink key={id} section={id} className="nav-link transition hover:text-white">{label}</SectionLink>
+          ))}
+          {signedIn && <Link to="/dashboard" className="nav-link transition hover:text-white">Dashboard</Link>}
         </nav>
         <div className="flex items-center gap-2 sm:gap-3">
           {signedIn ? (
-            <Link to="/dashboard" className="btn-primary rounded-xl px-4 py-2.5 text-sm font-bold text-white sm:px-5">Open dashboard</Link>
+            <Link to="/dashboard" className="btn-primary rounded-xl px-4 py-2.5 text-sm font-bold text-white sm:px-5"><span className="relative z-[2]">Open dashboard</span></Link>
           ) : (
             <>
-              <Link to="/login" className="hidden rounded-xl px-3 py-2.5 text-sm font-bold text-primary transition hover:bg-blue-50 min-[420px]:block sm:px-4">Sign in</Link>
-              <Link to="/signup" className="btn-primary rounded-xl px-4 py-2.5 text-sm font-bold text-white sm:px-5">Get started</Link>
+              <Link to="/login" className="hidden rounded-xl px-3 py-2.5 text-sm font-bold text-slate-100 transition hover:bg-white/10 min-[420px]:block sm:px-4">Sign in</Link>
+              <Link to="/signup" className="btn-primary rounded-xl px-4 py-2.5 text-sm font-bold text-white sm:px-5"><span className="relative z-[2]">Get started</span></Link>
             </>
           )}
         </div>
       </div>
+      <nav className="flex items-center gap-1 overflow-x-auto border-t border-white/5 px-3 py-1.5 text-[13px] font-semibold text-slate-300 md:hidden" aria-label="Sections">
+        {SECTIONS.map(([id, label]) => (
+          <SectionLink key={id} section={id} className="whitespace-nowrap rounded-lg px-2.5 py-1.5 transition hover:bg-white/10 hover:text-white">{label}</SectionLink>
+        ))}
+        <Link to={signedIn ? "/dashboard" : "/login"} className="whitespace-nowrap rounded-lg px-2.5 py-1.5 transition hover:bg-white/10 hover:text-white">
+          {signedIn ? "Dashboard" : "Sign in"}
+        </Link>
+      </nav>
     </header>
   )
 }
 
-export function AppNav({ userName, onLogout, backTo }) {
+export function BackLink({ to, children, dark = false, className = "" }) {
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/85 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+    <Link to={to} className={`group inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold transition ${dark ? "text-slate-200 hover:bg-white/10 hover:text-white" : "text-primary hover:bg-blue-50"} ${className}`}>
+      <svg className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M19 12H5" /><path d="m11 18-6-6 6-6" />
+      </svg>
+      {children}
+    </Link>
+  )
+}
+
+export function AppNav({ userName, onLogout, backTo, backLabel = "Back to dashboard" }) {
+  return (
+    <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/90 backdrop-blur-xl">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:gap-3 sm:px-6 lg:px-8">
         <Logo />
-        <div className="flex min-w-0 items-center gap-2 sm:gap-4">
-          {backTo && (
-            <Link to={backTo} className="rounded-xl px-3 py-2 text-sm font-bold text-primary transition hover:bg-blue-50">
-              Dashboard
-            </Link>
+        <nav className="flex min-w-0 items-center gap-1 sm:gap-2" aria-label="App">
+          <Link to="/" className="hidden rounded-xl px-3 py-2 text-sm font-bold text-slate-600 transition hover:bg-slate-100 hover:text-primary min-[480px]:block">Home</Link>
+          {backTo ? (
+            <BackLink to={backTo}>{backLabel}</BackLink>
+          ) : (
+            <Link to="/dashboard" className="rounded-xl px-3 py-2 text-sm font-bold text-primary transition hover:bg-blue-50">Dashboard</Link>
           )}
-          {userName && (
-            <span className="hidden max-w-40 truncate text-sm font-semibold text-slate-600 sm:block">{userName}</span>
-          )}
+          {userName && <span className="hidden max-w-40 truncate px-2 text-sm font-semibold text-slate-600 lg:block">{userName}</span>}
           {onLogout && (
-            <button onClick={onLogout} className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-bold text-slate-700 transition hover:border-red-200 hover:bg-red-50 hover:text-weak">
-              Sign out
-            </button>
+            <button onClick={onLogout} className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-bold text-slate-700 transition hover:border-red-200 hover:bg-red-50 hover:text-weak">Sign out</button>
           )}
-        </div>
+        </nav>
       </div>
     </header>
   )
 }
 
 export function Footer() {
+  const signedIn = Boolean(localStorage.getItem("token"))
   return (
-    <footer className="border-t border-slate-200 bg-white">
-      <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 py-10 sm:px-6 md:flex-row md:items-center lg:px-8">
-        <div>
-          <Logo />
-          <p className="mt-3 max-w-md text-sm leading-6 text-muted">
+    <footer className="bg-[#050B24] text-slate-300">
+      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr] lg:px-8">
+        <div className="min-w-0">
+          <Logo light />
+          <p className="mt-4 max-w-md text-sm leading-6 text-slate-400">
             Measure how well a resume matches a role, see the exact skill gap, and apply with evidence instead of guesswork.
           </p>
+          <p className="mt-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 text-xs font-bold text-teal-300">
+            <span className="h-2 w-2 rounded-full bg-teal-400 animate-pulse" aria-hidden="true" />
+            Trained ML model · Live product
+          </p>
         </div>
-        <div className="flex flex-wrap gap-x-6 gap-y-3 text-sm font-semibold text-slate-600">
-          <a href="#how-it-works" className="hover:text-primary">How it works</a>
-          <a href="#features" className="hover:text-primary">Features</a>
-          <a href="#model" className="hover:text-primary">The model</a>
-          <Link to="/login" className="hover:text-primary">Sign in</Link>
-        </div>
+        <nav aria-label="Explore">
+          <h3 className="font-display text-sm font-extrabold uppercase tracking-widest text-white">Explore</h3>
+          <ul className="mt-4 space-y-3 text-sm font-semibold">
+            {SECTIONS.map(([id, label]) => (
+              <li key={id}><SectionLink section={id} className="transition hover:text-teal-300">{label}</SectionLink></li>
+            ))}
+            <li><Link to="/" className="transition hover:text-teal-300">Back to top</Link></li>
+          </ul>
+        </nav>
+        <nav aria-label="Account">
+          <h3 className="font-display text-sm font-extrabold uppercase tracking-widest text-white">Account</h3>
+          <ul className="mt-4 space-y-3 text-sm font-semibold">
+            {signedIn ? (
+              <>
+                <li><Link to="/dashboard" className="transition hover:text-teal-300">Dashboard</Link></li>
+                <li><Link to="/analysis/new" className="transition hover:text-teal-300">New analysis</Link></li>
+              </>
+            ) : (
+              <>
+                <li><Link to="/signup" className="transition hover:text-teal-300">Create free account</Link></li>
+                <li><Link to="/login" className="transition hover:text-teal-300">Sign in</Link></li>
+              </>
+            )}
+          </ul>
+        </nav>
       </div>
-      <div className="border-t border-slate-100 py-5 text-center text-xs text-muted">
+      <div className="border-t border-white/10 px-4 py-5 text-center text-xs text-slate-500">
         JobFit AI · Built by Saad Ali Hamid · FastAPI, React and scikit-learn
       </div>
     </footer>
   )
+}
+
+export function Reveal({ children, className = "", delay = "" }) {
+  const ref = useRef(null)
+  const [shown, setShown] = useState(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || typeof IntersectionObserver === "undefined") { setShown(true); return }
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((e) => { if (e.isIntersecting) { setShown(true); io.disconnect() } }),
+      { threshold: 0.12, rootMargin: "0px 0px -40px 0px" },
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+  return <div ref={ref} className={`reveal ${delay} ${shown ? "revealed" : ""} ${className}`}>{children}</div>
+}
+
+export function CountUp({ end, decimals = 0, suffix = "", prefix = "", duration = 1600, className = "" }) {
+  const ref = useRef(null)
+  const [value, setValue] = useState(0)
+  const started = useRef(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    function run() {
+      if (started.current) return
+      started.current = true
+      if (reduce) { setValue(end); return }
+      const t0 = performance.now()
+      function tick(now) {
+        const p = Math.min(1, (now - t0) / duration)
+        setValue(end * (1 - Math.pow(1 - p, 3)))
+        if (p < 1) requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+    }
+    if (typeof IntersectionObserver === "undefined") { run(); return }
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((e) => { if (e.isIntersecting) { run(); io.disconnect() } }),
+      { threshold: 0.4 },
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [end, duration])
+  const text = value.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
+  return <span ref={ref} className={className}>{prefix}{text}{suffix}</span>
 }
 
 export function Spinner({ className = "h-5 w-5" }) {
@@ -99,24 +209,35 @@ export function Spinner({ className = "h-5 w-5" }) {
   )
 }
 
-export function ScoreRing({ score, label, size = "h-40 w-40" }) {
+export function ScoreRing({ score, label, size = "h-40 w-40", animate = true }) {
   const radius = 52
   const circumference = 2 * Math.PI * radius
   const color = score >= 70 ? "#16A34A" : score >= 45 ? "#D97706" : "#DC2626"
   const textColor = score >= 70 ? "text-strong" : score >= 45 ? "text-medium" : "text-weak"
+  const [shown, setShown] = useState(animate ? 0 : score)
+  useEffect(() => {
+    if (!animate || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) { setShown(score); return }
+    let raf
+    const t0 = performance.now()
+    function tick(now) {
+      const p = Math.min(1, (now - t0) / 1400)
+      setShown(Math.round(score * (1 - Math.pow(1 - p, 3))))
+      if (p < 1) raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [score, animate])
   return (
     <div className={`relative shrink-0 ${size}`} role="img" aria-label={`Match score ${score} percent, ${label}`}>
       <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90">
         <circle cx="60" cy="60" r={radius} fill="none" stroke="#E2E8F0" strokeWidth="10" />
-        <circle
-          cx="60" cy="60" r={radius} fill="none" stroke={color} strokeWidth="10" strokeLinecap="round"
+        <circle cx="60" cy="60" r={radius} fill="none" stroke={color} strokeWidth="10" strokeLinecap="round"
           strokeDasharray={circumference}
-          strokeDashoffset={circumference * (1 - Math.max(0, Math.min(100, score)) / 100)}
-          className="score-ring-progress"
-        />
+          strokeDashoffset={circumference * (1 - Math.max(0, Math.min(100, shown)) / 100)}
+          className="score-ring-progress" />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className={`font-display text-4xl font-extrabold ${textColor}`}>{score}%</span>
+        <span className={`font-display text-4xl font-extrabold tabular-nums ${textColor}`}>{shown}%</span>
         <span className="mt-0.5 text-xs font-bold uppercase tracking-widest text-muted">{label} match</span>
       </div>
     </div>
@@ -139,9 +260,7 @@ export function SkillChips({ title, description, skills, tone }) {
       ) : (
         <div className="mt-3 flex flex-wrap gap-2">
           {skills.map((skill) => (
-            <span key={skill} className={`max-w-full break-words rounded-full border px-3 py-1.5 text-xs font-bold ${tones[tone]}`}>
-              {marks[tone]} {skill}
-            </span>
+            <span key={skill} className={`max-w-full break-words rounded-full border px-3 py-1.5 text-xs font-bold ${tones[tone]}`}>{marks[tone]} {skill}</span>
           ))}
         </div>
       )}
@@ -156,9 +275,7 @@ export function LabelBadge({ label }) {
     Weak: "border-red-200 bg-red-50 text-red-800",
   }
   return (
-    <span className={`inline-flex rounded-full border px-3 py-1 text-xs font-extrabold uppercase tracking-wide ${styles[label] || styles.Weak}`}>
-      {label}
-    </span>
+    <span className={`inline-flex rounded-full border px-3 py-1 text-xs font-extrabold uppercase tracking-wide ${styles[label] || styles.Weak}`}>{label}</span>
   )
 }
 
