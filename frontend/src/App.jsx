@@ -6,6 +6,8 @@ import Signup from "./pages/Signup"
 import Dashboard from "./pages/Dashboard"
 import NewAnalysis from "./pages/NewAnalysis"
 import JobFinder from "./pages/JobFinder"
+import ApiKeys from "./pages/ApiKeys"
+import ApiDocs from "./pages/ApiDocs"
 
 /* Scroll + history manager.
    - Section links push { pathname:"/", hash:"#features" } entries; we
@@ -69,6 +71,8 @@ function App() {
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/analysis/new" element={<NewAnalysis />} />
         <Route path="/jobs" element={<JobFinder />} />
+        <Route path="/api" element={<ApiKeys />} />
+        <Route path="/api-docs" element={<ApiDocs />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </>
