@@ -80,9 +80,9 @@ def _derive_query(resume: Resume | None) -> str | None:
 
 
 def _cache_key(query: str, location: str | None, remote: bool) -> str:
-    # v4: JSearch v2 endpoint + remote dedupe; older cached results
-    # (no Pakistan jobs, repeated remote roles) must not be served.
-    raw = f"v4|{query.strip().lower()}|{(location or '').strip().lower()}|{remote}"
+    # v5: Lahore/Pakistan place matching + title-tail dedupe; older
+    # cached results must not be served.
+    raw = f"v5|{query.strip().lower()}|{(location or '').strip().lower()}|{remote}"
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
