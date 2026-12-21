@@ -80,9 +80,9 @@ def _derive_query(resume: Resume | None) -> str | None:
 
 
 def _cache_key(query: str, location: str | None, remote: bool) -> str:
-    # v3: jobs now carry their source label for the via-credit line;
-    # older cached results have no source and must not be served.
-    raw = f"v3|{query.strip().lower()}|{(location or '').strip().lower()}|{remote}"
+    # v4: JSearch v2 endpoint + remote dedupe; older cached results
+    # (no Pakistan jobs, repeated remote roles) must not be served.
+    raw = f"v4|{query.strip().lower()}|{(location or '').strip().lower()}|{remote}"
     return hashlib.sha256(raw.encode()).hexdigest()
 
 

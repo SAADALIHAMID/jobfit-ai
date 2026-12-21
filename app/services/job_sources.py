@@ -110,16 +110,32 @@ def _fetch_jsearch(query, location, remote):
         q = f"{query} in {location}"
     elif remote:
         q = f"{query} remote"
-    params = {"query": q, "page": "1", "num_pages": "2"}
+    # JSearch v5 (current on RapidAPI) moved search to /search-v2 with
+    # a data.jobs envelope; the old /search route returns 404 (seen
+    # live 21 Dec 2026). Try v2 first, fall back to the legacy route.
+    params = {"query": q, "date_posted": "all"}
     if remote:
-        params["remote_jobs_only"] = "true"
-    url = "https://jsearch.p.rapidapi.com/search?" + urllib.parse.urlencode(params)
-    payload = _get_json(url, headers={
-        "X-RapidAPI-Key": key,
-        "X-RapidAPI-Host": "jsearch.p.rapidapi.com",
-    })
+        params["work_from_home"] = "true"
+    if location and any(h in location.lower() for h in PAKISTAN_HINTS):
+        params["country"] = "pk"
+    headers = {"X-RapidAPI-Key": key,
+               "X-RapidAPI-Host": "jsearch.p.rapidapi.com"}
+    try:
+        payload = _get_json(
+            "https://jsearch.p.rapidapi.com/search-v2?"
+            + urllib.parse.urlencode(params), headers=headers)
+    except Exception:
+        legacy = {"query": q, "page": "1", "num_pages": "2"}
+        if remote:
+            legacy["remote_jobs_only"] = "true"
+        payload = _get_json(
+            "https://jsearch.p.rapidapi.com/search?"
+            + urllib.parse.urlencode(legacy), headers=headers)
+    data = payload.get("data") or []
+    if isinstance(data, dict):
+        data = data.get("jobs") or []
     jobs = []
-    for item in (payload.get("data") or [])[:MAX_PER_SOURCE]:
+    for item in data[:MAX_PER_SOURCE]:
         place = ", ".join(p for p in [item.get("job_city"),
                                       item.get("job_state"),
                                       item.get("job_country")] if p)
@@ -360,9 +376,12 @@ def _filter(jobs, query, location, remote):
 def _dedupe(jobs):
     seen, unique = set(), []
     for job in jobs:
+        # Remote jobs repeat per country (same Grafana role x5 in live
+        # testing); for remote, title+company is the identity.
+        place = "" if job["remote"] else (job["location"] or "")
         key = (re.sub(r"\W+", " ", job["title"].lower()).strip(),
                re.sub(r"\W+", " ", job["company"].lower()).strip(),
-               re.sub(r"\W+", " ", (job["location"] or "").lower()).strip())
+               re.sub(r"\W+", " ", place.lower()).strip())
         if key in seen:
             continue
         seen.add(key)
