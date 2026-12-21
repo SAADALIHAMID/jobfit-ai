@@ -267,7 +267,11 @@ def _fetch_jooble(query, location, remote):
         return None  # not configured
     body = json.dumps({"keywords": query,
                        "location": location or ("Remote" if remote else "")}).encode()
-    payload = _get_json(f"https://jooble.org/api/{key}",
+    # Jooble keys are per-country-domain: a pk.jooble.org key gets 403
+    # from jooble.org (live-tested 21 Dec 2026). Default to the Pakistan
+    # host; JOOBLE_HOST overrides if the key's country ever changes.
+    host = os.getenv("JOOBLE_HOST", "pk.jooble.org")
+    payload = _get_json(f"https://{host}/api/{key}",
                         headers={"Content-Type": "application/json"}, data=body)
     jobs = []
     for item in (payload.get("jobs") or [])[:MAX_PER_SOURCE]:
