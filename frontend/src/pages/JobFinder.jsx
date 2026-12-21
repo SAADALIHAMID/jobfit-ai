@@ -1,0 +1,325 @@
+import { useEffect, useState } from "react"
+import { Link, useNavigate } from "react-router-dom"
+import { apiRequest } from "../api"
+import { AppNav, BackLink, CreditsPill, ErrorBanner, LabelBadge, ScoreRing, Spinner } from "../components/ui"
+
+const LOCATIONS = [
+  { value: "remote", label: "Remote", payload: { remote: true, location: null } },
+  { value: "lahore", label: "Lahore", payload: { remote: false, location: "Lahore, Pakistan" } },
+  { value: "islamabad", label: "Islamabad", payload: { remote: false, location: "Islamabad, Pakistan" } },
+  { value: "rawalpindi", label: "Rawalpindi", payload: { remote: false, location: "Rawalpindi, Pakistan" } },
+  { value: "pakistan", label: "Pakistan (all)", payload: { remote: false, location: "Pakistan" } },
+  { value: "worldwide", label: "Worldwide", payload: { remote: false, location: null } },
+]
+
+function SkillRow({ skills, tone }) {
+  if (!skills || skills.length === 0) return null
+  const styles = tone === "green"
+    ? "border-green-200 bg-green-50 text-green-800"
+    : "border-red-200 bg-red-50 text-red-800"
+  const mark = tone === "green" ? "✓" : "✕"
+  const shown = skills.slice(0, 8)
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {shown.map((skill) => (
+        <span key={skill} className={`max-w-full break-words rounded-full border px-2.5 py-1 text-xs font-bold ${styles}`}>
+          {mark} {skill}
+        </span>
+      ))}
+      {skills.length > shown.length && (
+        <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-bold text-muted">
+          +{skills.length - shown.length} more
+        </span>
+      )}
+    </div>
+  )
+}
+
+function JobCard({ job }) {
+  const posted = job.posted_at
+    ? new Date(job.posted_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
+    : null
+  return (
+    <article className="card-hover rounded-[1.75rem] border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+      <div className="flex flex-col gap-5 sm:flex-row">
+        <div className="flex shrink-0 items-center gap-4 sm:w-32 sm:flex-col sm:justify-center sm:gap-2 sm:text-center">
+          {job.score !== null && job.score !== undefined ? (
+            <>
+              <ScoreRing score={job.score} label={job.label || ""} size="h-24 w-24" compact />
+              <LabelBadge label={job.label} />
+            </>
+          ) : (
+            <div className="rounded-2xl border border-dashed border-slate-300 px-4 py-5 text-center">
+              <p className="text-sm font-bold text-ink">No score yet</p>
+              <p className="mt-1 text-xs leading-5 text-muted">Upload your CV to see your match score for every job.</p>
+            </div>
+          )}
+        </div>
+
+        <div className="min-w-0 flex-1 border-slate-100 sm:border-l sm:pl-6">
+          <h3 className="break-words font-display text-xl font-extrabold tracking-tight text-ink">{job.title}</h3>
+          <p className="mt-1 break-words text-sm font-semibold text-muted">
+            {job.company}
+            {job.location ? ` · ${job.location}` : ""}
+            {job.remote ? " · Remote" : ""}
+            {posted ? ` · ${posted}` : ""}
+          </p>
+
+          {(job.matched_skills?.length > 0 || job.missing_skills?.length > 0) && (
+            <div className="mt-4 space-y-2">
+              <SkillRow skills={job.matched_skills} tone="green" />
+              <SkillRow skills={job.missing_skills} tone="red" />
+            </div>
+          )}
+
+          {job.description && (
+            <p className="mt-4 line-clamp-3 break-words text-sm leading-6 text-slate-600">{job.description}</p>
+          )}
+
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs font-semibold text-slate-400">
+              {job.source ? `via ${job.source}` : ""}
+            </p>
+            <a href={job.apply_url} target="_blank" rel="noopener noreferrer"
+              className="btn-primary inline-flex items-center gap-2 rounded-2xl px-5 py-2.5 font-display text-sm font-extrabold text-white">
+              <span className="relative z-[2]">Apply</span>
+              <svg className="relative z-[2] h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M7 17 17 7" /><path d="M8 7h9v9" />
+              </svg>
+            </a>
+          </div>
+        </div>
+      </div>
+    </article>
+  )
+}
+
+function SearchSkeleton() {
+  return (
+    <div className="mt-8 space-y-4" aria-busy="true" aria-label="Searching for jobs">
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm">
+          <div className="flex flex-col gap-5 sm:flex-row">
+            <div className="skeleton h-24 w-24 shrink-0 rounded-full" />
+            <div className="min-w-0 flex-1">
+              <div className="skeleton h-6 w-2/3 max-w-full rounded-lg" />
+              <div className="skeleton mt-3 h-4 w-1/2 max-w-full rounded-lg" />
+              <div className="skeleton mt-5 h-4 w-full rounded-lg" />
+              <div className="skeleton mt-2 h-4 w-4/5 rounded-lg" />
+            </div>
+          </div>
+        </div>
+      ))}
+      <p className="pt-2 text-center text-sm font-semibold text-muted">
+        Finding jobs and scoring them against your CV…
+      </p>
+    </div>
+  )
+}
+
+function JobFinder() {
+  const [user, setUser] = useState(null)
+  const [credits, setCredits] = useState(null)
+  const [keywords, setKeywords] = useState("")
+  const [locationValue, setLocationValue] = useState("remote")
+  const [searching, setSearching] = useState(false)
+  const [result, setResult] = useState(null)
+  const [error, setError] = useState("")
+  const [outOfCredits, setOutOfCredits] = useState(false)
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    async function load() {
+      if (!localStorage.getItem("token")) {
+        navigate("/login")
+        return
+      }
+      try {
+        const me = await apiRequest("/auth/me")
+        setUser(me)
+        setCredits(me.credits)
+        if (me.credits <= 0) setOutOfCredits(true)
+      } catch {
+        localStorage.removeItem("token")
+        navigate("/login")
+      }
+    }
+    load()
+  }, [navigate])
+
+  function handleLogout() {
+    localStorage.removeItem("token")
+    navigate("/login")
+  }
+
+  async function handleSearch(e) {
+    e.preventDefault()
+    if (searching) return
+    setSearching(true)
+    setError("")
+    setResult(null)
+    const place = LOCATIONS.find((l) => l.value === locationValue) || LOCATIONS[0]
+    try {
+      const data = await apiRequest("/jobs/search", {
+        method: "POST",
+        body: JSON.stringify({
+          query: keywords.trim() || null,
+          location: place.payload.location,
+          remote: place.payload.remote,
+          limit: 30,
+        }),
+      })
+      setResult(data)
+      setCredits(data.credits_balance)
+      setOutOfCredits(data.credits_balance <= 0)
+    } catch (err) {
+      if (err.status === 402) {
+        setOutOfCredits(true)
+        setCredits(0)
+      } else if (err.status === 401) {
+        localStorage.removeItem("token")
+        navigate("/login")
+        return
+      }
+      setError(err.message)
+    } finally {
+      setSearching(false)
+    }
+  }
+
+  return (
+    <div className="min-h-screen overflow-x-clip bg-bg">
+      <AppNav userName={user?.name} onLogout={handleLogout} credits={credits} />
+
+      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
+        <div className="mb-4 flex items-center gap-1 animate-fade-up">
+          <BackLink to="/dashboard" className="-ml-3">Back to dashboard</BackLink>
+          <span className="text-sm font-semibold text-slate-400" aria-hidden="true">/</span>
+          <span className="px-2 text-sm font-bold text-ink" aria-current="page">Find jobs</span>
+        </div>
+
+        <div className="hero-mesh relative overflow-hidden rounded-[2rem] px-6 py-9 text-white shadow-xl shadow-blue-950/20 animate-fade-up sm:px-9">
+          <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+            <div className="mesh-orb absolute -right-16 -top-24 h-64 w-64 rounded-full bg-teal-400/25 blur-3xl" />
+            <div className="mesh-orb-slow absolute -bottom-28 left-1/3 h-56 w-56 rounded-full bg-blue-500/25 blur-3xl" />
+          </div>
+          <div className="relative">
+            <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-teal-300">Job finder</p>
+            <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+              Jobs matched to your CV
+            </h1>
+            <p className="mt-2 max-w-xl leading-7 text-slate-300">
+              We find live openings, score every one against your CV with our ML model,
+              and put your best match first. One search uses 1 credit — repeating the
+              same search is free.
+            </p>
+            <div className="mt-5">
+              <CreditsPill credits={credits} />
+            </div>
+          </div>
+        </div>
+
+        <form onSubmit={handleSearch}
+          className="mt-6 rounded-[1.75rem] border border-slate-200 bg-white p-5 shadow-sm animate-fade-up delay-100 sm:p-6">
+          <div className="grid gap-4 md:grid-cols-[1fr_220px_auto] md:items-end">
+            <div className="min-w-0">
+              <label htmlFor="job-keywords" className="text-sm font-extrabold text-ink">
+                Job keywords <span className="font-semibold text-muted">(optional)</span>
+              </label>
+              <input id="job-keywords" type="text" value={keywords}
+                onChange={(e) => setKeywords(e.target.value)}
+                placeholder="Leave empty and we will use your CV skills"
+                maxLength={200}
+                className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-base text-ink outline-none transition placeholder:text-slate-400 focus:border-primary focus:ring-4 focus:ring-blue-100" />
+            </div>
+            <div className="min-w-0">
+              <label htmlFor="job-location" className="text-sm font-extrabold text-ink">Location</label>
+              <select id="job-location" value={locationValue}
+                onChange={(e) => setLocationValue(e.target.value)}
+                className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-base font-semibold text-ink outline-none transition focus:border-primary focus:ring-4 focus:ring-blue-100">
+                {LOCATIONS.map((l) => (
+                  <option key={l.value} value={l.value}>{l.label}</option>
+                ))}
+              </select>
+            </div>
+            <button type="submit" disabled={searching || outOfCredits}
+              className="btn-primary inline-flex items-center justify-center gap-2 rounded-2xl px-7 py-3.5 font-display text-base font-extrabold text-white disabled:cursor-not-allowed disabled:opacity-60">
+              {searching ? <Spinner className="relative z-[2] h-5 w-5" /> : (
+                <svg className="relative z-[2] h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+                </svg>
+              )}
+              <span className="relative z-[2]">{searching ? "Searching…" : "Find jobs"}</span>
+            </button>
+          </div>
+          <p className="mt-3 text-sm text-muted">
+            {credits === null
+              ? "Loading your credits…"
+              : outOfCredits
+                ? "You have used all your free credits."
+                : `You have ${credits} ${credits === 1 ? "credit" : "credits"} left. A new search uses 1 credit; a repeat search is free.`}
+          </p>
+        </form>
+
+        {outOfCredits && (
+          <div className="mt-6 rounded-[1.75rem] border border-amber-200 bg-amber-50 px-6 py-8 text-center animate-fade-in" role="status">
+            <h2 className="font-display text-xl font-extrabold text-ink">You are out of credits</h2>
+            <p className="mx-auto mt-2 max-w-md leading-7 text-slate-600">
+              Your free credits are finished. Paid plans with more credits are coming soon —
+              your CV, scores and history stay safe in your account.
+            </p>
+            <Link to="/dashboard" className="btn-primary mt-6 inline-flex rounded-2xl px-6 py-3 font-display text-sm font-extrabold text-white">
+              <span className="relative z-[2]">Back to dashboard</span>
+            </Link>
+          </div>
+        )}
+
+        <div className="mt-6"><ErrorBanner message={error} /></div>
+
+        {searching && <SearchSkeleton />}
+
+        {!searching && result && (
+          <section aria-label="Job results" className="mt-8 animate-fade-up">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-display text-2xl font-extrabold tracking-tight text-ink">
+                {result.count} {result.count === 1 ? "job" : "jobs"} for “{result.query}”
+              </h2>
+              <p className="text-sm font-semibold text-muted">Best match first</p>
+            </div>
+            {result.message && (
+              <p className="mt-3 inline-flex rounded-full border border-teal-200 bg-teal-50 px-3.5 py-1.5 text-sm font-bold text-teal-800" role="status">
+                {result.message}
+              </p>
+            )}
+            {result.count === 0 ? (
+              <div className="mt-5 rounded-[2rem] border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
+                <h3 className="font-display text-xl font-extrabold text-ink">No jobs found this time</h3>
+                <p className="mx-auto mt-2 max-w-md leading-7 text-muted">
+                  Try different keywords or a wider location. No credit was charged for this search.
+                </p>
+              </div>
+            ) : (
+              <div className="mt-5 space-y-4">
+                {result.jobs.map((job, i) => (
+                  <JobCard key={`${job.title}-${job.company}-${i}`} job={job} />
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {!searching && !result && !error && !outOfCredits && (
+          <div className="mt-8 rounded-[2rem] border border-dashed border-slate-300 bg-white px-6 py-12 text-center animate-fade-up delay-200">
+            <h2 className="font-display text-xl font-extrabold text-ink">Ready when you are</h2>
+            <p className="mx-auto mt-2 max-w-md leading-7 text-muted">
+              Pick a location and press <strong>Find jobs</strong>. Leave keywords empty
+              and we will search using the skills in your CV.
+            </p>
+          </div>
+        )}
+      </main>
+    </div>
+  )
+}
+
+export default JobFinder

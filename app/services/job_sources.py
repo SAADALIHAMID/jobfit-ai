@@ -1,8 +1,9 @@
-"""Job-finder Step 1: fetch jobs from every source in parallel.
+"""Job-finder: fetch jobs from every source in parallel.
 
-Saad's rule: the user must never be told where job data comes from.
-Source names live only in logs and the internal health check; they are
-stripped from every API response (see public_job()).
+Source credit (Step 2, terms checked 21 Dec 2026): RemoteOK, Remotive,
+Jobicy and Himalayas require a small visible credit and the original
+apply link, so every job carries its source label and the UI shows a
+small "via <source>" line. The ML score stays the hero of the card.
 
 Sources (all verified against their public docs, 21 Dec 2026):
 - JSearch (RapidAPI, Google for Jobs data incl. Pakistan) - env-gated,
@@ -274,6 +275,18 @@ SOURCES = {
     "jooble": (_fetch_jooble, ["JOOBLE_API_KEY"]),
 }
 
+# Display names for the small "via <source>" credit line on job cards.
+SOURCE_LABELS = {
+    "jsearch": "JSearch",
+    "remotive": "Remotive",
+    "remoteok": "Remote OK",
+    "arbeitnow": "Arbeitnow",
+    "himalayas": "Himalayas",
+    "jobicy": "Jobicy",
+    "adzuna": "Adzuna",
+    "jooble": "Jooble",
+}
+
 # Last-run status per source, internal only (health endpoint + logs).
 _last_status = {name: {"configured": None, "ok": None, "count": None,
                        "error": None, "checked_at": None}
@@ -360,8 +373,9 @@ def _dedupe(jobs):
 async def search_all_sources(query, location, remote):
     """Fetch every configured source in parallel.
 
-    Returns (jobs, per_source_counts). per_source_counts is INTERNAL
-    (logging/health/tests) and must never be sent to the user.
+    Returns (jobs, per_source_counts). Each job carries a "source"
+    label for the small via-credit line; per_source_counts stays
+    internal (logging/health/tests).
     """
     async def run(name, adapter, env_vars):
         configured = all(os.getenv(v) for v in env_vars)
@@ -376,6 +390,8 @@ async def search_all_sources(query, location, remote):
                 timeout=SOURCE_TIMEOUT_SECONDS + 3,
             )
             jobs = _filter(jobs or [], query, location, remote)
+            for job in jobs:
+                job["source"] = SOURCE_LABELS.get(name, name)
             _last_status[name].update(ok=True, count=len(jobs), error=None)
             logger.info("job source %s ok: %d jobs", name, len(jobs))
             return name, jobs

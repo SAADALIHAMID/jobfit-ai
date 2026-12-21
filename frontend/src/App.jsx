@@ -5,6 +5,7 @@ import Login from "./pages/Login"
 import Signup from "./pages/Signup"
 import Dashboard from "./pages/Dashboard"
 import NewAnalysis from "./pages/NewAnalysis"
+import JobFinder from "./pages/JobFinder"
 
 /* Scroll + history manager.
    - Section links push { pathname:"/", hash:"#features" } entries; we
@@ -67,6 +68,7 @@ function App() {
         <Route path="/signup" element={<Signup />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/analysis/new" element={<NewAnalysis />} />
+        <Route path="/jobs" element={<JobFinder />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </>
