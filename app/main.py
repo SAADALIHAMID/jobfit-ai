@@ -7,12 +7,13 @@ from sqlalchemy import inspect, text
 
 from app.database import Base, engine
 from app.models import analysis as analysis_model
+from app.models import api_key as api_key_model  # noqa: F401  (creates API key tables)
 from app.models import credit as credit_model  # noqa: F401  (creates credits table)
 from app.models import job_cache as job_cache_model  # noqa: F401  (creates cache table)
 from app.models import opinion_cache as opinion_cache_model  # noqa: F401  (Groq opinion cache)
 from app.models.resume import Resume
 from app.models.user import User
-from app.routers import analysis, auth, jobs, resumes
+from app.routers import analysis, auth, jobs, public_api, resumes
 
 Base.metadata.create_all(bind=engine)
 
@@ -48,6 +49,26 @@ app.include_router(auth.router)
 app.include_router(resumes.router)
 app.include_router(analysis.router)
 app.include_router(jobs.router)
+app.include_router(public_api.keys_router)
+app.include_router(public_api.public_router)
+
+
+@app.middleware("http")
+async def public_api_cors(request, call_next):
+    # The public API is meant to be called from anywhere, including
+    # other people's browser apps, so /api/v1 allows any origin.
+    # Auth is the X-API-Key header, never cookies.
+    if request.url.path.startswith("/api/v1"):
+        if request.method == "OPTIONS":
+            from fastapi.responses import Response
+            response = Response(status_code=204)
+        else:
+            response = await call_next(request)
+        response.headers["Access-Control-Allow-Origin"] = "*"
+        response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+        response.headers["Access-Control-Allow-Headers"] = "Content-Type, X-API-Key"
+        return response
+    return await call_next(request)
 
 
 @app.get("/")

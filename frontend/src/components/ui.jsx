@@ -49,6 +49,7 @@ export function PublicNav() {
           {SECTIONS.map(([id, label]) => (
             <SectionLink key={id} section={id} className={`nav-link transition hover:text-white ${activeSection === id ? "nav-link-active text-white" : ""}`}>{label}</SectionLink>
           ))}
+          <Link to="/api-docs" className="nav-link transition hover:text-white">API</Link>
           {signedIn && <Link to="/dashboard" className="nav-link transition hover:text-white">Dashboard</Link>}
         </nav>
         <div className="flex items-center gap-2 sm:gap-3">
@@ -111,6 +112,7 @@ export function AppNav({ userName, onLogout, backTo, backLabel = "Back to dashbo
             <Link to="/dashboard" className="rounded-xl px-3 py-2 text-sm font-bold text-primary transition hover:bg-blue-50">Dashboard</Link>
           )}
           <Link to="/jobs" className="rounded-xl px-3 py-2 text-sm font-bold text-slate-600 transition hover:bg-slate-100 hover:text-primary">Find jobs</Link>
+          <Link to="/api" className="hidden rounded-xl px-3 py-2 text-sm font-bold text-slate-600 transition hover:bg-slate-100 hover:text-primary min-[640px]:block">API</Link>
           <CreditsPill credits={credits} />
           {userName && <span className="hidden max-w-40 truncate px-2 text-sm font-semibold text-slate-600 lg:block">{userName}</span>}
           {onLogout && (
@@ -143,6 +145,7 @@ export function Footer() {
             {SECTIONS.map(([id, label]) => (
               <li key={id}><SectionLink section={id} className="transition hover:text-teal-300">{label}</SectionLink></li>
             ))}
+            <li><Link to="/api-docs" className="transition hover:text-teal-300">Developer API</Link></li>
             <li><Link to="/" className="transition hover:text-teal-300">Back to top</Link></li>
           </ul>
         </nav>
