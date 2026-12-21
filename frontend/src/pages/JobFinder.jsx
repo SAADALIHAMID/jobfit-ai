@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { apiRequest } from "../api"
-import { AppNav, BackLink, CreditsPill, ErrorBanner, LabelBadge, ScoreRing, Spinner } from "../components/ui"
+import { AppNav, BackLink, CreditsPill, ErrorBanner, Footer, LabelBadge, ScoreRing, Spinner } from "../components/ui"
 
 const LOCATIONS = [
   { value: "remote", label: "Remote", payload: { remote: true, location: null } },
@@ -244,9 +244,9 @@ function JobFinder() {
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
         <div className="mb-4 flex items-center gap-1 animate-fade-up">
-          <BackLink to="/dashboard" className="-ml-3">Back to dashboard</BackLink>
+          <BackLink to="/dashboard" className="-ml-3">Back to home</BackLink>
           <span className="text-sm font-semibold text-slate-400" aria-hidden="true">/</span>
-          <span className="px-2 text-sm font-bold text-ink" aria-current="page">Find jobs</span>
+          <span className="px-2 text-sm font-bold text-ink" aria-current="page">Find Jobs</span>
         </div>
 
         <div className="hero-mesh relative overflow-hidden rounded-[2rem] px-6 py-9 text-white shadow-xl shadow-blue-950/20 animate-fade-up sm:px-9">
@@ -255,14 +255,14 @@ function JobFinder() {
             <div className="mesh-orb-slow absolute -bottom-28 left-1/3 h-56 w-56 rounded-full bg-blue-500/25 blur-3xl" />
           </div>
           <div className="relative">
-            <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-teal-300">Job finder</p>
+            <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-teal-300">Find Jobs</p>
             <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-              Jobs matched to your CV
+              Jobs that fit your CV
             </h1>
             <p className="mt-2 max-w-xl leading-7 text-slate-300">
-              We find live openings, score every one against your CV with our ML model,
-              and put your best match first. One search uses 1 credit — repeating the
-              same search is free.
+              Upload your CV, pick your city, and press the button. We find real jobs,
+              check every one against your CV, and show your best match first.
+              One search uses 1 credit — the same search again is free.
             </p>
             <div className="mt-5">
               <CreditsPill credits={credits} />
@@ -283,14 +283,14 @@ function JobFinder() {
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <p className="font-display text-base font-extrabold text-ink">
-                  {cv === undefined ? "Checking your CV…" : cv ? "Your CV is uploaded" : "Step 1: Upload your CV"}
+                  {cv === undefined ? "Checking your CV…" : cv ? "Step 1 done: Your CV is uploaded" : "Step 1: Upload your CV"}
                 </p>
                 <p className="mt-1 break-words text-sm leading-6 text-muted">
                   {cv === undefined
                     ? "One moment while we look for your saved CV."
                     : cv
                       ? <>Jobs will be matched to <strong className="text-ink">{cv.filename}</strong>{cv.created_at ? ` · uploaded ${new Date(cv.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : ""}. Upload a new PDF any time to replace it.</>
-                      : "Upload your CV (PDF) and we will read it, pick your city below, and find jobs that match you."}
+                      : "Tap the Upload CV button and choose your CV file (PDF). Then pick your city below and press Find Jobs."}
                 </p>
                 {cvError && <p className="mt-2 text-sm font-bold text-red-700" role="alert">{cvError}</p>}
               </div>
@@ -312,16 +312,16 @@ function JobFinder() {
           <div className="grid gap-4 md:grid-cols-[1fr_220px_auto] md:items-end">
             <div className="min-w-0">
               <label htmlFor="job-keywords" className="text-sm font-extrabold text-ink">
-                Job keywords <span className="font-semibold text-muted">(optional)</span>
+                Step 2: Job name <span className="font-semibold text-muted">(you can leave this empty)</span>
               </label>
               <input id="job-keywords" type="text" value={keywords}
                 onChange={(e) => setKeywords(e.target.value)}
-                placeholder="Leave empty and we will search the job titles in your CV"
+                placeholder="Leave empty — we will use the job titles in your CV"
                 maxLength={200}
                 className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-base text-ink outline-none transition placeholder:text-slate-400 focus:border-primary focus:ring-4 focus:ring-blue-100" />
             </div>
             <div className="min-w-0">
-              <label htmlFor="job-location" className="text-sm font-extrabold text-ink">Location</label>
+              <label htmlFor="job-location" className="text-sm font-extrabold text-ink">Step 3: Choose your city</label>
               <select id="job-location" value={locationValue}
                 onChange={(e) => setLocationValue(e.target.value)}
                 className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-base font-semibold text-ink outline-none transition focus:border-primary focus:ring-4 focus:ring-blue-100">
@@ -337,7 +337,7 @@ function JobFinder() {
                   <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
                 </svg>
               )}
-              <span className="relative z-[2]">{searching ? "Searching…" : "Find jobs"}</span>
+              <span className="relative z-[2]">{searching ? "Finding jobs…" : "Find Jobs"}</span>
             </button>
           </div>
           <p className="mt-3 text-sm text-muted">
@@ -345,19 +345,18 @@ function JobFinder() {
               ? "Loading your credits…"
               : outOfCredits
                 ? "You have used all your free credits."
-                : `You have ${credits} ${credits === 1 ? "credit" : "credits"} left. A new search uses 1 credit; a repeat search is free.`}
+                : `You have ${credits} ${credits === 1 ? "credit" : "credits"} left. Credits are like tokens: one new search uses 1 credit, the same search again is free.`}
           </p>
         </form>
 
         {outOfCredits && (
           <div className="mt-6 rounded-[1.75rem] border border-amber-200 bg-amber-50 px-6 py-8 text-center animate-fade-in" role="status">
-            <h2 className="font-display text-xl font-extrabold text-ink">You are out of credits</h2>
+            <h2 className="font-display text-xl font-extrabold text-ink">Your free credits are finished</h2>
             <p className="mx-auto mt-2 max-w-md leading-7 text-slate-600">
-              Your free credits are finished. Paid plans with more credits are coming soon —
-              your CV, scores and history stay safe in your account.
+              Paid plans with more credits are coming soon. Your CV and your past results stay safe in your account, and Check a Job still works.
             </p>
             <Link to="/dashboard" className="btn-primary mt-6 inline-flex rounded-2xl px-6 py-3 font-display text-sm font-extrabold text-white">
-              <span className="relative z-[2]">Back to dashboard</span>
+              <span className="relative z-[2]">Back to home</span>
             </Link>
           </div>
         )}
@@ -372,11 +371,11 @@ function JobFinder() {
               <h2 className="font-display text-2xl font-extrabold tracking-tight text-ink">
                 {result.count} {result.count === 1 ? "job" : "jobs"} for “{result.query}”
               </h2>
-              <p className="text-sm font-semibold text-muted">Best match first</p>
+              <p className="text-sm font-semibold text-muted">Best match for you is first</p>
             </div>
             {result.derived_from_cv && result.searched_for?.length > 0 && (
               <p className="mt-2 text-sm font-semibold text-muted">
-                Searched for: {result.searched_for.join(", ")} — from your CV
+                We searched for: {result.searched_for.join(", ")} — taken from your CV
               </p>
             )}
             {result.message && (
@@ -388,7 +387,7 @@ function JobFinder() {
               <div className="mt-5 rounded-[2rem] border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
                 <h3 className="font-display text-xl font-extrabold text-ink">No jobs found this time</h3>
                 <p className="mx-auto mt-2 max-w-md leading-7 text-muted">
-                  Try different keywords or a wider location. No credit was charged for this search.
+                  Try a different job name, or choose a bigger city or Remote. Do not worry — no credit was used for this search.
                 </p>
               </div>
             ) : (
@@ -403,14 +402,15 @@ function JobFinder() {
 
         {!searching && !result && !error && !outOfCredits && (
           <div className="mt-8 rounded-[2rem] border border-dashed border-slate-300 bg-white px-6 py-12 text-center animate-fade-up delay-200">
-            <h2 className="font-display text-xl font-extrabold text-ink">Ready when you are</h2>
+            <h2 className="font-display text-xl font-extrabold text-ink">Ready? It takes three easy steps</h2>
             <p className="mx-auto mt-2 max-w-md leading-7 text-muted">
-              Upload your CV above, pick your city, and press <strong>Find jobs</strong>.
-              Leave keywords empty and we will search using the job titles written in your CV.
+              1. Upload your CV. 2. Leave the job name empty, or type one. 3. Pick your city and press <strong>Find Jobs</strong>.
+              If the job name is empty, we use the job titles written in your CV.
             </p>
           </div>
         )}
       </main>
+      <Footer />
     </div>
   )
 }

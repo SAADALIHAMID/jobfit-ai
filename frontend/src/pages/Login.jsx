@@ -33,10 +33,10 @@ function Login() {
     <AuthLayout
       eyebrow="Sign in"
       title="Welcome back"
-      subtitle="Sign in to view your dashboard and continue analyzing roles."
-      panelTitle="Welcome back to smarter applications."
-      panelText="Pick up where you left off: your saved analyses, scores and skill gaps are waiting on your dashboard."
-      footer={<>New to JobFit AI? <Link to="/signup" className="font-extrabold text-primary hover:text-accent">Create an account</Link></>}
+      subtitle="Sign in to find jobs and see your saved results."
+      panelTitle="Welcome back. Your jobs are waiting."
+      panelText="Your CV, your credits and the jobs you checked are saved in your account."
+      footer={<>New here? <Link to="/signup" className="font-extrabold text-primary hover:text-accent">Create a free account</Link></>}
     >
       <form onSubmit={handleSubmit} className="mt-8 space-y-5">
         <ErrorBanner message={error} />

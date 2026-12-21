@@ -136,11 +136,12 @@ export default function ApiDocs() {
       <PublicNav />
       <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
         <div className="overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#050B24] via-primary to-accent p-7 text-white shadow-xl sm:p-10">
-          <p className="text-xs font-extrabold uppercase tracking-[0.25em] text-teal-300">Developer API</p>
-          <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">JobFit AI API documentation</h1>
+          <p className="text-xs font-extrabold uppercase tracking-[0.25em] text-teal-300">For developers</p>
+          <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">Use JobFit in your own app</h1>
           <p className="mt-3 max-w-2xl leading-7 text-slate-200">
-            Search live jobs scored by our ML model, with original apply links, or analyze any CV
-            against any job description — from your own app, website, or script.
+            With one API key, your app or website can ask JobFit for real jobs with scores
+            and apply links, or check how well a CV fits a job. Copy-paste code examples are below.
+            Just looking for a job yourself? Use Find Jobs instead — no code needed.
           </p>
           <Link to={signedIn ? "/api" : "/signup"}
             className="mt-6 inline-flex rounded-xl bg-white px-5 py-3 text-sm font-extrabold text-primary transition hover:bg-teal-50">
@@ -149,7 +150,7 @@ export default function ApiDocs() {
         </div>
 
         <section className="mt-10 rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-          <h2 className="font-display text-2xl font-extrabold tracking-tight text-ink">Authentication</h2>
+          <h2 className="font-display text-2xl font-extrabold tracking-tight text-ink">Step 1: Get your key</h2>
           <p className="mt-3 leading-7 text-slate-600">
             Every request needs your personal API key in the <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-sm font-bold text-ink">X-API-Key</code> header.
             Create and manage keys on the <Link to="/api" className="font-bold text-primary hover:underline">API keys page</Link>.

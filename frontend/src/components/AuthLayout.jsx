@@ -15,7 +15,7 @@ export default function AuthLayout({ eyebrow, title, subtitle, panelTitle, panel
           <h1 className="mt-8 font-display text-4xl font-extrabold leading-[1.08] tracking-tight xl:text-5xl">{panelTitle}</h1>
           <p className="mt-5 text-lg leading-8 text-slate-300">{panelText}</p>
           <ul className="mt-7 space-y-3 text-slate-200">
-            {["Match scores from a trained ML model", "Exact matched and missing skills", "History across every role you test"].map((item) => (
+            {["Jobs matched to your CV, best first", "Simple score on every job", "20 free searches to start"].map((item) => (
               <li key={item} className="flex items-center gap-3">
                 <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-teal-400/15 text-teal-300">
                   <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 13 4 4L19 7" /></svg>
@@ -27,7 +27,7 @@ export default function AuthLayout({ eyebrow, title, subtitle, panelTitle, panel
           <div className="glass-dark mt-8 flex items-center gap-5 rounded-3xl px-6 py-4">
             <p className="font-display text-4xl font-extrabold tabular-nums">97%</p>
             <p className="text-sm leading-6 text-slate-300">
-              Test accuracy of the selected Gradient Boosting model on our labelled dataset.
+              How accurate our scoring model was in testing on 3,000 CV-and-job pairs.
             </p>
           </div>
         </div>
@@ -44,7 +44,7 @@ export default function AuthLayout({ eyebrow, title, subtitle, panelTitle, panel
             <BackLink to="/" className="-ml-3">Back to home</BackLink>
             {signedIn && (
               <Link to="/dashboard" className="rounded-xl px-3 py-2 text-sm font-bold text-primary transition hover:bg-blue-50">
-                Dashboard
+                Home
               </Link>
             )}
           </div>
