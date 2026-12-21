@@ -27,6 +27,10 @@ class JobOut(BaseModel):
     label: str | None = None
     matched_skills: list[str] = []
     missing_skills: list[str] = []
+    # Groq second opinion (Step 3a): short explanation on the top
+    # scored jobs only. The score above stays the ML model's; this
+    # never changes it. None when Groq is not configured or failed.
+    second_opinion: str | None = None
 
 
 class JobSearchResponse(BaseModel):

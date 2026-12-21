@@ -1,4 +1,4 @@
-"""Job-finder endpoints (Steps 1-2).
+"""Job-finder endpoints (Steps 1-3a).
 
 POST /jobs/search - find jobs for the logged-in user from every source
 in parallel, deduped and cached; each job is scored with Saad's ML
@@ -31,6 +31,7 @@ from app.models.user import User
 from app.routers.auth import get_current_user
 from app.schemas.jobs import JobSearchRequest, JobSearchResponse
 from app.services.cv_titles import extract_titles, widen_titles
+from app.services.groq_opinion import attach_opinions, groq_configured
 from app.services.job_sources import dedupe_jobs, search_all_sources, source_health
 
 logger = logging.getLogger("jobfit.jobs")
@@ -236,6 +237,11 @@ async def search_jobs(
     db.commit()
 
     page = _score_jobs(jobs, resume, payload.limit)
+    # Groq second opinion on the top scored jobs (Step 3a). Optional
+    # and cached; the ML score/order above never changes. Run in a
+    # thread because the Groq call is blocking urllib.
+    if page and resume:
+        await asyncio.to_thread(attach_opinions, db, page, resume)
     return {"query": ", ".join(searched_for),
             "searched_for": searched_for,
             "derived_from_cv": derived,
@@ -252,4 +258,5 @@ def _aware(value: datetime) -> datetime:
 
 @router.get("/health")
 def jobs_health(current_user: User = Depends(get_current_user)):
-    return {"sources": source_health()}
+    return {"sources": source_health(),
+            "groq_second_opinion": {"configured": groq_configured()}}
