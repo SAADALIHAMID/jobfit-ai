@@ -362,7 +362,14 @@ def _filter(jobs, query, location, remote):
         if remote and not (job["remote"] or worldwide):
             continue
         if place and not remote:
-            if place not in job_place and not (job["remote"] and worldwide):
+            # "Lahore, Pakistan" must match "Lahore, Punjab, PK": match
+            # any comma part, and treat Pakistan/PK/city names as one.
+            parts = [part.strip() for part in place.split(",") if part.strip()]
+            place_match = any(part in job_place for part in parts)
+            if not place_match and any(h in place for h in PAKISTAN_HINTS):
+                place_match = any(h in job_place for h in PAKISTAN_HINTS) \
+                    or job_place.endswith(" pk") or ", pk" in job_place
+            if not place_match and not (job["remote"] and worldwide):
                 if not job["remote"]:
                     continue
                 if job_place and not worldwide:
@@ -379,8 +386,13 @@ def _dedupe(jobs):
         # Remote jobs repeat per country (same Grafana role x5 in live
         # testing); for remote, title+company is the identity.
         place = "" if job["remote"] else (job["location"] or "")
-        key = (re.sub(r"\W+", " ", job["title"].lower()).strip(),
-               re.sub(r"\W+", " ", job["company"].lower()).strip(),
+        # Some boards bake the country into title/company
+        # ("Staff AI Engineer | United Kingdom | Remote",
+        # "Grafana Labs | UK"); strip "| ..." tails for identity.
+        title = job["title"].split("|")[0]
+        company = job["company"].split("|")[0]
+        key = (re.sub(r"\W+", " ", title.lower()).strip(),
+               re.sub(r"\W+", " ", company.lower()).strip(),
                re.sub(r"\W+", " ", place.lower()).strip())
         if key in seen:
             continue
