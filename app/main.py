@@ -5,9 +5,10 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import Base, engine
 from app.models import analysis as analysis_model
+from app.models import job_cache as job_cache_model  # noqa: F401  (creates cache table)
 from app.models.resume import Resume
 from app.models.user import User
-from app.routers import analysis, auth, resumes
+from app.routers import analysis, auth, jobs, resumes
 
 Base.metadata.create_all(bind=engine)
 
@@ -25,6 +26,7 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(resumes.router)
 app.include_router(analysis.router)
+app.include_router(jobs.router)
 
 
 @app.get("/")
