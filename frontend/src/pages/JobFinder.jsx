@@ -72,6 +72,15 @@ function JobCard({ job }) {
             </div>
           )}
 
+          {job.second_opinion && (
+            <div className="mt-4 rounded-2xl border border-blue-100 bg-blue-50/70 px-4 py-3">
+              <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-primary">
+                AI second opinion
+              </p>
+              <p className="mt-1 break-words text-sm leading-6 text-slate-700">{job.second_opinion}</p>
+            </div>
+          )}
+
           {job.description && (
             <p className="mt-4 line-clamp-3 break-words text-sm leading-6 text-slate-600">{job.description}</p>
           )}

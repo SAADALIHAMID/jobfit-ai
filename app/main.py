@@ -9,6 +9,7 @@ from app.database import Base, engine
 from app.models import analysis as analysis_model
 from app.models import credit as credit_model  # noqa: F401  (creates credits table)
 from app.models import job_cache as job_cache_model  # noqa: F401  (creates cache table)
+from app.models import opinion_cache as opinion_cache_model  # noqa: F401  (Groq opinion cache)
 from app.models.resume import Resume
 from app.models.user import User
 from app.routers import analysis, auth, jobs, resumes
