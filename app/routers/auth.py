@@ -3,6 +3,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.models.credit import SIGNUP_CREDITS, CreditTransaction
 from app.models.user import User
 from app.schemas.user import Token, UserCreate, UserLogin, UserResponse
 from app.services.security import (
@@ -47,9 +48,17 @@ def signup(user_data: UserCreate, db: Session = Depends(get_db)):
     new_user = User(
         name=user_data.name,
         email=user_data.email,
+        credits=SIGNUP_CREDITS,
         hashed_password=hash_password(user_data.password),
     )
     db.add(new_user)
+    db.flush()  # assign id before logging the credit grant
+    db.add(CreditTransaction(
+        user_id=new_user.id,
+        amount=SIGNUP_CREDITS,
+        reason="signup_bonus",
+        balance_after=SIGNUP_CREDITS,
+    ))
     db.commit()
     db.refresh(new_user)
     return new_user

@@ -78,7 +78,7 @@ function Dashboard() {
 
   return (
     <div className="min-h-screen overflow-x-clip bg-bg">
-      <AppNav userName={user?.name} onLogout={handleLogout} />
+      <AppNav userName={user?.name} onLogout={handleLogout} credits={user?.credits} />
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
         <div className="mb-4 flex items-center gap-1 animate-fade-up">
@@ -101,11 +101,18 @@ function Dashboard() {
               Track your resume–job match scores and see how each role compares.
             </p>
           </div>
-          <Link to="/analysis/new"
-            className="btn-primary inline-flex items-center gap-2 rounded-2xl px-6 py-3.5 font-display text-base font-extrabold text-white">
-            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-            <span className="relative z-[2]">New analysis</span>
-          </Link>
+          <div className="flex flex-wrap gap-3">
+            <Link to="/jobs"
+              className="btn-primary inline-flex items-center gap-2 rounded-2xl px-6 py-3.5 font-display text-base font-extrabold text-white">
+              <svg className="relative z-[2] h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+              <span className="relative z-[2]">Find jobs</span>
+            </Link>
+            <Link to="/analysis/new"
+              className="inline-flex items-center gap-2 rounded-2xl border border-white/30 bg-white/10 px-6 py-3.5 font-display text-base font-extrabold text-white transition hover:bg-white/20">
+              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+              <span>New analysis</span>
+            </Link>
+          </div>
           </div>
         </div>
 

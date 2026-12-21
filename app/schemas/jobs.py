@@ -11,8 +11,6 @@ class JobSearchRequest(BaseModel):
 
 
 class JobOut(BaseModel):
-    # Deliberately no source field: the user is never told where a job
-    # listing came from.
     title: str
     company: str
     location: str | None = None
@@ -20,6 +18,15 @@ class JobOut(BaseModel):
     description: str = ""
     apply_url: str
     posted_at: str | None = None
+    # Small "via <source>" credit (source terms require it) + the
+    # original apply link above.
+    source: str | None = None
+    # Saad's ML model score for this job against the user's CV.
+    # None when the user has no CV uploaded yet.
+    score: int | None = None
+    label: str | None = None
+    matched_skills: list[str] = []
+    missing_skills: list[str] = []
 
 
 class JobSearchResponse(BaseModel):
@@ -28,4 +35,8 @@ class JobSearchResponse(BaseModel):
     remote: bool = False
     count: int
     cached: bool = False
+    # User credits: a fresh search costs 1, a cache-hit repeat is free.
+    credits_charged: int = 0
+    credits_balance: int = 0
+    message: str | None = None
     jobs: list[JobOut]

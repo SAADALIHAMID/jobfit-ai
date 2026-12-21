@@ -16,6 +16,7 @@ class UserResponse(BaseModel):
     id: int
     name: str
     email: EmailStr
+    credits: int = 20
 
     class Config:
         from_attributes = True

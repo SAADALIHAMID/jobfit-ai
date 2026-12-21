@@ -1,8 +1,13 @@
-"""Job-finder Step 1 endpoints.
+"""Job-finder endpoints (Steps 1-2).
 
 POST /jobs/search - find jobs for the logged-in user from every source
-in parallel, deduped and cached. Source names never appear in responses.
+in parallel, deduped and cached; each job is scored with Saad's ML
+model against the user's CV and carries a small "via <source>" credit
+with the original apply link (source terms require both).
+User credits: a fresh search costs 1 credit, a cache-hit repeat is
+free. Free accounts start with 20 credits.
 GET /jobs/health  - internal source status (auth-protected).
+GET /jobs/go      - legacy apply-link redirect from Step 1.
 """
 
 import hashlib
@@ -13,11 +18,12 @@ import urllib.parse
 from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.models.credit import SEARCH_COST, CreditTransaction
 from app.models.job_cache import JobSearchCache
 from app.models.resume import Resume
 from app.models.user import User
@@ -31,6 +37,9 @@ router = APIRouter(prefix="/jobs", tags=["Jobs"])
 
 CACHE_TTL_HOURS = float(os.getenv("JOB_CACHE_TTL_HOURS", "6"))
 RATE_LIMIT_PER_MINUTE = 5
+# Score at most this many relevance-ranked jobs per search; the ML
+# model + TF-IDF per job is fast, but there is no need to score hundreds.
+MAX_SCORED = 60
 
 # In-memory sliding window per user. Fine for one Render instance;
 # move to Redis/DB if the backend ever scales out.
@@ -50,12 +59,15 @@ def _rate_limit(user_id: int):
     window.append(now)
 
 
-def _derive_query(db: Session, user_id: int) -> str | None:
+def _latest_resume(db: Session, user_id: int) -> Resume | None:
+    return (db.query(Resume)
+            .filter(Resume.user_id == user_id)
+            .order_by(Resume.id.desc())
+            .first())
+
+
+def _derive_query(resume: Resume | None) -> str | None:
     """Default search query from the skills in the user's latest CV."""
-    resume = (db.query(Resume)
-              .filter(Resume.user_id == user_id)
-              .order_by(Resume.id.desc())
-              .first())
     if not resume:
         return None
     # Imported here so the ML models load only when actually needed.
@@ -68,29 +80,37 @@ def _derive_query(db: Session, user_id: int) -> str | None:
 
 
 def _cache_key(query: str, location: str | None, remote: bool) -> str:
-    # v2: relevance/remote filtering changed 21 Dec 2026; old cached
-    # results must not be served again.
-    raw = f"v2|{query.strip().lower()}|{(location or '').strip().lower()}|{remote}"
+    # v3: jobs now carry their source label for the via-credit line;
+    # older cached results have no source and must not be served.
+    raw = f"v3|{query.strip().lower()}|{(location or '').strip().lower()}|{remote}"
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
-def _public_jobs(jobs: list, request: Request) -> list:
-    """Strip anything that names a source. The apply link goes through
-    our own redirect, so the response never carries a source domain;
-    clicking still lands on the original listing (link-back kept)."""
-    base = str(request.base_url).rstrip("/")
-    public = []
-    for job in jobs:
-        item = dict(job)
-        target = urllib.parse.quote(item.get("apply_url") or "", safe="")
-        item["apply_url"] = f"{base}/jobs/go?u={target}"
-        public.append(item)
-    return public
+def _score_jobs(jobs: list, resume: Resume | None, limit: int) -> list:
+    """Score each job with Saad's ML model against the user's CV,
+    best match first. Without a CV, jobs keep relevance order and
+    score stays None."""
+    page = [dict(job) for job in jobs[:MAX_SCORED]]
+    if resume:
+        from app.services.analysis_service import analyze
+
+        for job in page:
+            result = analyze(
+                resume.extracted_text,
+                f"{job['title']}\n{job.get('description') or ''}",
+            )
+            job["score"] = result["score"]
+            job["label"] = result["label"]
+            job["matched_skills"] = result["matched_skills"]
+            job["missing_skills"] = result["missing_skills"]
+        page.sort(key=lambda j: j["score"], reverse=True)
+    return page[:limit]
 
 
 @router.get("/go")
 def go_to_listing(u: str):
-    """Apply-link redirect. Only http(s) targets are honoured."""
+    """Legacy apply-link redirect from Step 1. Only http(s) targets
+    are honoured. New responses carry the original link directly."""
     parsed = urllib.parse.urlparse(u)
     if parsed.scheme not in ("http", "https") or not parsed.netloc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
@@ -101,13 +121,13 @@ def go_to_listing(u: str):
 @router.post("/search", response_model=JobSearchResponse)
 async def search_jobs(
     payload: JobSearchRequest,
-    request: Request,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     _rate_limit(current_user.id)
 
-    query = (payload.query or "").strip() or _derive_query(db, current_user.id)
+    resume = _latest_resume(db, current_user.id)
+    query = (payload.query or "").strip() or _derive_query(resume)
     if not query:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -116,14 +136,24 @@ async def search_jobs(
     location = (payload.location or "").strip() or None
     key = _cache_key(query, location, payload.remote)
     now = datetime.now(timezone.utc)
+    balance = current_user.credits or 0
 
     cached = (db.query(JobSearchCache)
               .filter(JobSearchCache.cache_key == key)
               .first())
     if cached and cached.expires_at and _aware(cached.expires_at) > now:
-        jobs = cached.results[: payload.limit]
+        jobs = _score_jobs(cached.results, resume, payload.limit)
         return {"query": query, "location": location, "remote": payload.remote,
-                "count": len(jobs), "cached": True, "jobs": _public_jobs(jobs, request)}
+                "count": len(jobs), "cached": True,
+                "credits_charged": 0, "credits_balance": balance,
+                "message": "Repeat search — no credit charged.",
+                "jobs": jobs}
+
+    if balance < SEARCH_COST:
+        raise HTTPException(
+            status_code=status.HTTP_402_PAYMENT_REQUIRED,
+            detail="You are out of credits. Paid plans with more credits are coming soon.",
+        )
 
     jobs, counts = await search_all_sources(query, location, payload.remote)
     logger.info("job search user=%s query=%r location=%r remote=%s "
@@ -139,11 +169,30 @@ async def search_jobs(
         db.add(JobSearchCache(cache_key=key, query=query, location=location,
                               remote=payload.remote, results=jobs,
                               created_at=now, expires_at=expires))
+
+    # Charge only when the search actually found jobs.
+    charged = 0
+    message = None
+    if jobs:
+        charged = SEARCH_COST
+        current_user.credits = balance - charged
+        db.add(CreditTransaction(
+            user_id=current_user.id,
+            amount=-charged,
+            reason="job_search",
+            balance_after=current_user.credits,
+        ))
+        message = f"1 credit used. {current_user.credits} credits left."
+    else:
+        message = "No jobs found this time — no credit charged."
     db.commit()
 
-    page = jobs[: payload.limit]
+    page = _score_jobs(jobs, resume, payload.limit)
     return {"query": query, "location": location, "remote": payload.remote,
-            "count": len(page), "cached": False, "jobs": _public_jobs(page, request)}
+            "count": len(page), "cached": False,
+            "credits_charged": charged,
+            "credits_balance": current_user.credits or 0,
+            "message": message, "jobs": page}
 
 
 def _aware(value: datetime) -> datetime:

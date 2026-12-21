@@ -11,6 +11,12 @@ function friendlyError(path, status) {
     return "Your session has expired. Please sign in again."
   if (path === "/resumes/upload" && status === 400)
     return "We could not accept that file. Please upload a readable PDF under 5 MB with selectable text."
+  if (path === "/jobs/search" && status === 402)
+    return "You are out of credits. Paid plans with more credits are coming soon."
+  if (path === "/jobs/search" && status === 429)
+    return "Too many searches. Please wait a minute and try again."
+  if (path === "/jobs/search" && status === 400)
+    return "Upload your CV first, or tell us which job you are looking for."
   if (path === "/analysis" && status === 404)
     return "That resume could not be found. Please upload it again."
   if (status === 422)
@@ -35,7 +41,9 @@ export async function apiRequest(path, options = {}) {
   }
   const data = await response.json().catch(() => ({}))
   if (!response.ok) {
-    throw new Error(friendlyError(path, response.status))
+    const err = new Error(friendlyError(path, response.status))
+    err.status = response.status
+    throw err
   }
   return data
 }
