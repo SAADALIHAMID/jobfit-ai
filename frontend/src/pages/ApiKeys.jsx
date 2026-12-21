@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { apiRequest } from "../api"
-import { AppNav, BackLink, ErrorBanner, Spinner } from "../components/ui"
+import { AppNav, BackLink, ErrorBanner, Footer, Spinner } from "../components/ui"
 
 const PLANS = [
   { name: "Free", limit: "50 requests / day", validity: "No expiry", note: "Every new key starts here." },
@@ -70,16 +70,17 @@ export default function ApiKeys() {
     <div className="min-h-screen bg-slate-50">
       <AppNav userName={user?.name} onLogout={logout} credits={user?.credits} />
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-        <BackLink to="/dashboard">Back to dashboard</BackLink>
+        <BackLink to="/dashboard">Back to home</BackLink>
         <div className="mt-4 overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#050B24] via-primary to-accent p-7 text-white shadow-xl sm:p-10">
-          <p className="text-xs font-extrabold uppercase tracking-[0.25em] text-teal-300">Developer API</p>
+          <p className="text-xs font-extrabold uppercase tracking-[0.25em] text-teal-300">For developers</p>
           <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">Your API keys</h1>
           <p className="mt-3 max-w-2xl leading-7 text-slate-200">
-            Use JobFit AI from your own app or website. Search scored jobs with apply links,
-            or analyze a CV against any job description — with your own key and your own limits.
+            An API key is like a password for your own app or website. With it, your app can
+            ask JobFit for scored jobs with apply links, or check a CV against a job.
+            Not a developer? You do not need this page — Find Jobs is for you.
           </p>
           <Link to="/api-docs" className="mt-5 inline-flex rounded-xl bg-white px-5 py-3 text-sm font-extrabold text-primary transition hover:bg-teal-50">
-            Read the API documentation
+            See how to use the API (with code examples)
           </Link>
         </div>
 
@@ -103,12 +104,12 @@ export default function ApiKeys() {
         )}
 
         <section className="mt-6 rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
-          <h2 className="font-display text-xl font-extrabold text-ink">Create a key</h2>
+          <h2 className="font-display text-xl font-extrabold text-ink">Create a new key</h2>
           <form onSubmit={createKey} className="mt-4 flex flex-col gap-3 sm:flex-row">
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Key name, e.g. My job board app"
+              placeholder="Give it a name, e.g. My job website"
               maxLength={80}
               className="min-w-0 flex-1 rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-blue-100"
             />
@@ -116,7 +117,7 @@ export default function ApiKeys() {
               <span className="relative z-[2]">{creating ? "Creating..." : "Create API key"}</span>
             </button>
           </form>
-          <p className="mt-3 text-sm text-muted">New keys start on the Free plan: 50 requests per day, 60 per minute.</p>
+          <p className="mt-3 text-sm text-muted">Every new key is free: you can ask JobFit 50 times a day, up to 60 times in one minute.</p>
         </section>
 
         <section className="mt-6 rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
@@ -124,7 +125,7 @@ export default function ApiKeys() {
           {loading ? (
             <div className="mt-6 flex items-center gap-3 text-sm font-semibold text-muted"><Spinner /> Loading your keys...</div>
           ) : keys.length === 0 ? (
-            <p className="mt-4 text-sm leading-6 text-muted">No API keys yet. Create your first key above — it takes a second.</p>
+            <p className="mt-4 text-sm leading-6 text-muted">You have no keys yet. Create your first key above — it takes one second.</p>
           ) : (
             <ul className="mt-5 space-y-4">
               {keys.map((k) => (
@@ -135,7 +136,7 @@ export default function ApiKeys() {
                       <code className="mt-1 block break-all font-mono text-sm text-muted">{k.key_prefix}…</code>
                     </div>
                     <span className={`rounded-full px-3 py-1 text-xs font-extrabold ${k.revoked ? "bg-red-50 text-weak" : "bg-green-50 text-green-700"}`}>
-                      {k.revoked ? "Revoked" : "Active"}
+                      {k.revoked ? "Turned off" : "Working"}
                     </span>
                   </div>
                   <dl className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
@@ -147,7 +148,7 @@ export default function ApiKeys() {
                   {!k.revoked && (
                     <button onClick={() => revoke(k.id)}
                       className="mt-4 rounded-xl border border-red-200 px-4 py-2 text-sm font-extrabold text-weak transition hover:bg-red-50">
-                      Revoke key
+                      Turn off this key
                     </button>
                   )}
                 </li>
@@ -167,6 +168,7 @@ export default function ApiKeys() {
           ))}
         </section>
       </main>
+      <Footer />
     </div>
   )
 }

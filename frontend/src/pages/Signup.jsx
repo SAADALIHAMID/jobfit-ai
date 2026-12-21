@@ -36,10 +36,10 @@ function Signup() {
   return (
     <AuthLayout
       eyebrow="Create account"
-      title="Start matching smarter"
-      subtitle="One account for your resumes, analyses and skill-gap history."
-      panelTitle="Turn every application into a measured decision."
-      panelText="Create a free account, upload your resume, and see exactly how you match the roles you want."
+      title="Create your free account"
+      subtitle="It takes one minute. You get 20 free job searches."
+      panelTitle="Find jobs that fit your CV."
+      panelText="Upload your CV, pick your city, and see real jobs with a simple score for each one."
       footer={<>Already have an account? <Link to="/login" className="font-extrabold text-primary hover:text-accent">Sign in</Link></>}
     >
       <form onSubmit={handleSubmit} className="mt-8 space-y-5">
@@ -57,8 +57,8 @@ function Signup() {
         <div>
           <label htmlFor="password" className="text-sm font-bold text-ink">Password</label>
           <PasswordInput id="password" autoComplete="new-password" value={password}
-            onChange={(e) => setPassword(e.target.value)} placeholder="Create a password" className={inputClass} />
-          <p className="mt-2 text-xs font-medium text-muted">Use at least 6 characters.</p>
+            onChange={(e) => setPassword(e.target.value)} placeholder="Choose a password" className={inputClass} />
+          <p className="mt-2 text-xs font-medium text-muted">At least 6 letters or numbers. Do not share it with anyone.</p>
         </div>
         <button type="submit" disabled={loading}
           className="btn-primary flex w-full items-center justify-center gap-2 rounded-2xl px-6 py-3.5 font-display text-base font-extrabold text-white disabled:cursor-not-allowed disabled:opacity-60">

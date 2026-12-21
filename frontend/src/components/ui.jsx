@@ -49,12 +49,12 @@ export function PublicNav() {
           {SECTIONS.map(([id, label]) => (
             <SectionLink key={id} section={id} className={`nav-link transition hover:text-white ${activeSection === id ? "nav-link-active text-white" : ""}`}>{label}</SectionLink>
           ))}
-          <Link to="/api-docs" className="nav-link transition hover:text-white">API</Link>
-          {signedIn && <Link to="/dashboard" className="nav-link transition hover:text-white">Dashboard</Link>}
+          <Link to="/api-docs" className={`nav-link transition hover:text-white ${location.pathname === "/api-docs" ? "nav-link-active text-white" : ""}`}>For developers</Link>
+          {signedIn && <Link to="/dashboard" className="nav-link transition hover:text-white">Home</Link>}
         </nav>
         <div className="flex items-center gap-2 sm:gap-3">
           {signedIn ? (
-            <Link to="/dashboard" className="btn-primary rounded-xl px-4 py-2.5 text-sm font-bold text-white sm:px-5"><span className="relative z-[2]">Open dashboard</span></Link>
+            <Link to="/dashboard" className="btn-primary rounded-xl px-4 py-2.5 text-sm font-bold text-white sm:px-5"><span className="relative z-[2]">Open JobFit</span></Link>
           ) : (
             <>
               <Link to="/login" className="hidden rounded-xl px-3 py-2.5 text-sm font-bold text-slate-100 transition hover:bg-white/10 min-[420px]:block sm:px-4">Sign in</Link>
@@ -67,8 +67,9 @@ export function PublicNav() {
         {SECTIONS.map(([id, label]) => (
           <SectionLink key={id} section={id} className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 transition hover:bg-white/10 hover:text-white ${activeSection === id ? "bg-white/10 text-white" : ""}`}>{label}</SectionLink>
         ))}
+        <Link to="/api-docs" className="whitespace-nowrap rounded-lg px-2.5 py-1.5 transition hover:bg-white/10 hover:text-white">For developers</Link>
         <Link to={signedIn ? "/dashboard" : "/login"} className="whitespace-nowrap rounded-lg px-2.5 py-1.5 transition hover:bg-white/10 hover:text-white">
-          {signedIn ? "Dashboard" : "Sign in"}
+          {signedIn ? "Home" : "Sign in"}
         </Link>
       </nav>
     </header>
@@ -99,27 +100,42 @@ export function CreditsPill({ credits }) {
   )
 }
 
-export function AppNav({ userName, onLogout, backTo, backLabel = "Back to dashboard", credits }) {
+export function AppNav({ userName, onLogout, credits }) {
+  const location = useLocation()
+  const links = [
+    ["/dashboard", "Home"],
+    ["/jobs", "Find Jobs"],
+    ["/analysis/new", "Check a Job"],
+    ["/api", "API Keys"],
+  ]
+  const linkClass = (to) =>
+    `whitespace-nowrap rounded-xl px-3 py-2 text-sm font-bold transition ${
+      location.pathname === to
+        ? "bg-blue-50 text-primary ring-1 ring-blue-100"
+        : "text-slate-600 hover:bg-slate-100 hover:text-primary"
+    }`
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/90 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:gap-3 sm:px-6 lg:px-8">
         <Logo />
-        <nav className="flex min-w-0 items-center gap-1 sm:gap-2" aria-label="App">
-          <Link to="/" className="hidden rounded-xl px-3 py-2 text-sm font-bold text-slate-600 transition hover:bg-slate-100 hover:text-primary min-[480px]:block">Home</Link>
-          {backTo ? (
-            <BackLink to={backTo}>{backLabel}</BackLink>
-          ) : (
-            <Link to="/dashboard" className="rounded-xl px-3 py-2 text-sm font-bold text-primary transition hover:bg-blue-50">Dashboard</Link>
-          )}
-          <Link to="/jobs" className="rounded-xl px-3 py-2 text-sm font-bold text-slate-600 transition hover:bg-slate-100 hover:text-primary">Find jobs</Link>
-          <Link to="/api" className="hidden rounded-xl px-3 py-2 text-sm font-bold text-slate-600 transition hover:bg-slate-100 hover:text-primary min-[640px]:block">API</Link>
+        <nav className="hidden min-w-0 items-center gap-1 md:flex" aria-label="App">
+          {links.map(([to, label]) => (
+            <Link key={to} to={to} aria-current={location.pathname === to ? "page" : undefined} className={linkClass(to)}>{label}</Link>
+          ))}
+        </nav>
+        <div className="flex shrink-0 items-center gap-2">
           <CreditsPill credits={credits} />
-          {userName && <span className="hidden max-w-40 truncate px-2 text-sm font-semibold text-slate-600 lg:block">{userName}</span>}
+          {userName && <span className="hidden max-w-40 truncate px-1 text-sm font-semibold text-slate-600 xl:block">{userName}</span>}
           {onLogout && (
             <button onClick={onLogout} className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-bold text-slate-700 transition hover:border-red-200 hover:bg-red-50 hover:text-weak">Sign out</button>
           )}
-        </nav>
+        </div>
       </div>
+      <nav className="flex items-center gap-1 overflow-x-auto border-t border-slate-100 px-3 py-1.5 md:hidden" aria-label="App sections">
+        {links.map(([to, label]) => (
+          <Link key={to} to={to} aria-current={location.pathname === to ? "page" : undefined} className={linkClass(to)}>{label}</Link>
+        ))}
+      </nav>
     </header>
   )
 }
@@ -132,7 +148,7 @@ export function Footer() {
         <div className="min-w-0">
           <Logo light />
           <p className="mt-4 max-w-md text-sm leading-6 text-slate-400">
-            Measure how well a resume matches a role, see the exact skill gap, and apply with evidence instead of guesswork.
+            Upload your CV, find jobs that fit you, and see exactly which skills you have and which ones you are missing — before you apply.
           </p>
           <p className="mt-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 text-xs font-bold text-teal-300">
             <span className="h-2 w-2 rounded-full bg-teal-400 animate-pulse" aria-hidden="true" />
@@ -145,7 +161,7 @@ export function Footer() {
             {SECTIONS.map(([id, label]) => (
               <li key={id}><SectionLink section={id} className="transition hover:text-teal-300">{label}</SectionLink></li>
             ))}
-            <li><Link to="/api-docs" className="transition hover:text-teal-300">Developer API</Link></li>
+            <li><Link to="/api-docs" className="transition hover:text-teal-300">API for developers</Link></li>
             <li><Link to="/" className="transition hover:text-teal-300">Back to top</Link></li>
           </ul>
         </nav>
@@ -154,12 +170,15 @@ export function Footer() {
           <ul className="mt-4 space-y-3 text-sm font-semibold">
             {signedIn ? (
               <>
-                <li><Link to="/dashboard" className="transition hover:text-teal-300">Dashboard</Link></li>
-                <li><Link to="/analysis/new" className="transition hover:text-teal-300">New analysis</Link></li>
+                <li><Link to="/dashboard" className="transition hover:text-teal-300">Home</Link></li>
+                <li><Link to="/jobs" className="transition hover:text-teal-300">Find Jobs</Link></li>
+                <li><Link to="/analysis/new" className="transition hover:text-teal-300">Check a Job</Link></li>
+                <li><Link to="/api" className="transition hover:text-teal-300">API Keys</Link></li>
               </>
             ) : (
               <>
                 <li><Link to="/signup" className="transition hover:text-teal-300">Create free account</Link></li>
+                <li><Link to="/jobs" className="transition hover:text-teal-300">Find Jobs</Link></li>
                 <li><Link to="/login" className="transition hover:text-teal-300">Sign in</Link></li>
               </>
             )}

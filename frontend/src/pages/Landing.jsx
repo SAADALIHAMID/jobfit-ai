@@ -10,20 +10,20 @@ const SKILLS = [
 const STEPS = [
   {
     n: "1",
-    title: "Upload your resume",
-    text: "Add your resume as a PDF. JobFit extracts the text and identifies your skills, experience and education in seconds.",
+    title: "Upload your CV",
+    text: "Add your CV as a PDF file. JobFit reads it and finds your skills and the job titles you have worked in.",
     icon: <><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z" /><path d="M14 3v5h5" /><path d="M12 18v-6" /><path d="m9.5 14.5 2.5-2.5 2.5 2.5" /></>,
   },
   {
     n: "2",
-    title: "Paste the job description",
-    text: "Drop in the full posting for the role you want. The model compares it against your resume, signal by signal.",
+    title: "Pick your city",
+    text: "Choose Lahore, Islamabad, Rawalpindi, anywhere in Pakistan, or Remote work from home. That is all we need.",
     icon: <><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 8h8M8 12h8M8 16h5" /></>,
   },
   {
     n: "3",
-    title: "Get your match score",
-    text: "See a 0–100 score, a Strong, Medium or Weak rating, and the exact skills you match, miss, or bring as a bonus.",
+    title: "See jobs that fit you",
+    text: "Real jobs appear with a simple score out of 100. Best match first, with the skills you have and the skills you are missing.",
     icon: <><path d="M4 20V10" /><path d="M10 20V4" /><path d="M16 20v-7" /><path d="M22 20H2" /></>,
   },
 ]
@@ -64,8 +64,8 @@ function HeroPreview() {
       <div className="glass-light tilt-card relative z-10 rounded-[2rem] p-5 shadow-2xl shadow-black/50 sm:p-7">
         <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div className="min-w-0">
-            <p className="truncate font-display text-base font-extrabold text-ink">Your match result</p>
-            <p className="text-sm text-muted">Resume vs. job description</p>
+            <p className="truncate font-display text-base font-extrabold text-ink">Example: how well you fit a job</p>
+            <p className="text-sm text-muted">Your CV checked against one job</p>
           </div>
           <span className="shrink-0 rounded-full border border-green-200 bg-green-50 px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-green-800">
             Strong
@@ -75,7 +75,7 @@ function HeroPreview() {
           <ScoreRing score={87} label="Strong" size="h-36 w-36" />
           <div className="w-full min-w-0 space-y-4">
             <div>
-              <p className="text-xs font-extrabold uppercase tracking-widest text-muted">Matched skills</p>
+              <p className="text-xs font-extrabold uppercase tracking-widest text-muted">Skills you have</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {["Python", "FastAPI", "LangChain", "RAG"].map((s) => (
                   <span key={s} className="rounded-full border border-green-200 bg-green-50 px-3 py-1.5 text-xs font-bold text-green-800">✓ {s}</span>
@@ -83,7 +83,7 @@ function HeroPreview() {
               </div>
             </div>
             <div>
-              <p className="text-xs font-extrabold uppercase tracking-widest text-muted">Missing skills</p>
+              <p className="text-xs font-extrabold uppercase tracking-widest text-muted">Skills you are missing</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <span className="rounded-full border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-800">✕ TensorFlow</span>
               </div>
@@ -152,28 +152,28 @@ function Landing() {
             <div className="min-w-0">
               <span className="rise inline-flex max-w-full items-center gap-2 rounded-full border border-teal-300/30 bg-teal-400/10 px-4 py-2 text-xs font-extrabold uppercase tracking-widest text-teal-200">
                 <span className="h-2 w-2 shrink-0 rounded-full bg-teal-300 animate-pulse" aria-hidden="true" />
-                Machine-learning resume matching
+                Free to start · 20 free searches
               </span>
               <h1 className="rise rise-1 mt-6 font-display text-[2.65rem] font-extrabold leading-[1.05] tracking-tight sm:text-6xl lg:text-[4.2rem]">
-                Know your fit<br />
-                before you <span className="gradient-word">apply.</span>
+                Find jobs that<br />
+                fit <span className="gradient-word">your CV.</span>
               </h1>
               <p className="rise rise-2 mt-6 max-w-xl text-base leading-8 text-slate-300 sm:text-lg">
-                JobFit AI compares your resume with any job description and returns a clear match
-                score, the skills you already have, and the gaps worth closing — powered by a
-                trained ML model, not a guess.
+                Upload your CV and pick your city. JobFit AI finds real jobs for you, checks
+                every job against your CV, and shows your best match first — with a simple score
+                and the skills you have and the skills you are missing.
               </p>
               <div className="rise rise-3 mt-9 flex flex-col gap-3 sm:flex-row">
-                <Link to={signedIn ? "/analysis/new" : "/signup"} className="btn-primary inline-flex items-center justify-center gap-2 rounded-2xl px-7 py-4 font-display text-base font-extrabold text-white shadow-xl shadow-teal-500/25">
-                  <span className="relative z-[2]">{signedIn ? "Analyze a role" : "Analyze my resume — free"}</span>
+                <Link to={signedIn ? "/jobs" : "/signup"} className="btn-primary inline-flex items-center justify-center gap-2 rounded-2xl px-7 py-4 font-display text-base font-extrabold text-white shadow-xl shadow-teal-500/25">
+                  <span className="relative z-[2]">{signedIn ? "Find Jobs for me" : "Find Jobs for me — free"}</span>
                   <Arrow />
                 </Link>
-                <SectionLink section="how-it-works" className="btn-ghost-dark inline-flex items-center justify-center rounded-2xl border border-white/25 bg-white/5 px-7 py-4 font-display text-base font-extrabold text-white">
-                  See how it works
-                </SectionLink>
+                <Link to={signedIn ? "/analysis/new" : "/signup"} className="btn-ghost-dark inline-flex items-center justify-center rounded-2xl border border-white/25 bg-white/5 px-7 py-4 font-display text-base font-extrabold text-white">
+                  Check one specific job
+                </Link>
               </div>
               <ul className="rise rise-4 mt-9 flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold text-slate-300">
-                {["Free account", "No credit card", "Result in under 30 seconds"].map((t) => (
+                {["Free account", "20 free job searches", "No card needed"].map((t) => (
                   <li key={t} className="flex items-center gap-2">
                     <svg className="h-4 w-4 shrink-0 text-teal-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 13 4 4L19 7" /></svg>
                     {t}
@@ -189,7 +189,7 @@ function Landing() {
           {/* Skills marquee */}
           <div className="relative border-t border-white/10 py-5">
             <p className="mb-3 text-center text-[11px] font-extrabold uppercase tracking-[0.25em] text-slate-400">
-              Skills the model recognises across 15 categories
+              Skills JobFit understands — technology, business, health and more
             </p>
             <div className="marquee-wrap marquee-fade overflow-hidden" aria-hidden="true">
               <div className="marquee-track gap-3 pr-3">
@@ -211,11 +211,11 @@ function Landing() {
             <Reveal className="max-w-2xl">
               <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-accent">How it works</p>
               <h2 className="mt-3 font-display text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
-                From resume to decision in three steps
+                Three easy steps
               </h2>
               <p className="mt-4 leading-7 text-slate-600">
-                No generic advice. Every result is computed from your document and the specific
-                role you are targeting.
+                No long forms. Upload your CV, pick your city, and see jobs that fit you.
+                Already have one job in mind? Use Check a Job to test your CV against it.
               </p>
             </Reveal>
             <div className="relative mt-10 grid gap-6 md:grid-cols-3">
@@ -243,10 +243,10 @@ function Landing() {
             <Reveal className="mx-auto max-w-2xl text-center">
               <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-accent">Features</p>
               <h2 className="mt-3 font-display text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
-                Built like a product, explained like a report
+                Everything in simple words
               </h2>
               <p className="mt-4 leading-7 text-slate-600">
-                Everything you need to decide where to apply — and what to improve before you do.
+                Two simple tools, plus an API for developers. Nothing confusing.
               </p>
             </Reveal>
 
@@ -257,11 +257,11 @@ function Landing() {
                   <span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-primary to-accent text-white shadow-lg shadow-teal-600/25">
                     <Icon><path d="M3 3v18h18" /><path d="m7 14 4-4 3 3 5-6" /></Icon>
                   </span>
-                  <h3 className="mt-5 font-display text-2xl font-extrabold text-ink">Evidence-based scoring</h3>
+                  <h3 className="mt-5 font-display text-2xl font-extrabold text-ink">A simple score you can trust</h3>
                   <p className="mt-3 max-w-lg leading-7 text-slate-600">
-                    Skill overlap, TF-IDF text similarity, experience difference and education match
-                    are combined by a trained Gradient Boosting model into one transparent score —
-                    with a Strong, Medium or Weak rating you can act on.
+                    Every job gets a score out of 100 and a clear word: Strong, Medium or Weak.
+                    The score comes from a trained computer model that compares your skills,
+                    experience and education with what the job asks for.
                   </p>
                   <div className="mt-6 flex flex-wrap gap-2" aria-hidden="true">
                     {[["70%+", "Strong", "border-green-200 bg-green-50 text-green-800"], ["45–69%", "Medium", "border-amber-200 bg-amber-50 text-amber-800"], ["Below 45%", "Weak", "border-red-200 bg-red-50 text-red-800"]].map(([range, label, cls]) => (
@@ -276,10 +276,10 @@ function Landing() {
                   <span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-blue-50 to-teal-50 text-primary">
                     <Icon><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></Icon>
                   </span>
-                  <h3 className="mt-5 font-display text-xl font-extrabold text-ink">Precise skill-gap analysis</h3>
+                  <h3 className="mt-5 font-display text-xl font-extrabold text-ink">See exactly what is missing</h3>
                   <p className="mt-3 leading-7 text-slate-600">
-                    Matched, missing and extra skills are listed individually, so you know exactly
-                    what to learn or highlight next.
+                    We list the skills you have, the skills you are missing, and your extra
+                    strengths — so you know what to learn next.
                   </p>
                   <div className="mt-5 space-y-2.5" aria-hidden="true">
                     {[["Matched", "Python · FastAPI · RAG", "border-green-200 bg-green-50 text-green-800"],
@@ -298,10 +298,10 @@ function Landing() {
                   <span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-blue-50 to-teal-50 text-primary">
                     <Icon><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5M12 7v5l3 2" /></Icon>
                   </span>
-                  <h3 className="mt-5 font-display text-xl font-extrabold text-ink">Saved analysis history</h3>
+                  <h3 className="mt-5 font-display text-xl font-extrabold text-ink">Your past checks are saved</h3>
                   <p className="mt-3 leading-7 text-slate-600">
-                    Every analysis is stored on your dashboard. Compare roles side by side and track
-                    how your match improves over time.
+                    Every job you check is saved on your home page, so you can compare jobs
+                    and watch your scores improve.
                   </p>
                   <div className="mt-5 flex flex-wrap gap-2" aria-hidden="true">{["71% · AI Engineer","64% · ML Engineer","82% · Python Developer"].map((s)=>(<span key={s} className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700">{s}</span>))}</div>
                 </article>
@@ -312,12 +312,12 @@ function Landing() {
                   <span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-blue-50 to-teal-50 text-primary">
                     <Icon><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></Icon>
                   </span>
-                  <h3 className="mt-5 font-display text-xl font-extrabold text-ink">Private by design</h3>
+                  <h3 className="mt-5 font-display text-xl font-extrabold text-ink">Your CV stays private</h3>
                   <p className="mt-3 leading-7 text-slate-600">
-                    JWT authentication protects your account, and your resumes and analyses are
-                    visible only to you — never shared with employers.
+                    Only you can see your CV and your results. We never share them with
+                    employers or anyone else.
                   </p>
-                  <div className="mt-5 flex flex-wrap gap-2" aria-hidden="true">{["JWT secured","Owner-only access","No employer sharing"].map((s)=>(<span key={s} className="rounded-full border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-800">{s}</span>))}</div>
+                  <div className="mt-5 flex flex-wrap gap-2" aria-hidden="true">{["Only you can see it","Safe account","Never shared"].map((s)=>(<span key={s} className="rounded-full border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-800">{s}</span>))}</div>
                 </article>
               </Reveal>
 
@@ -326,12 +326,12 @@ function Landing() {
                   <span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-blue-50 to-teal-50 text-primary">
                     <Icon><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5Z" /></Icon>
                   </span>
-                  <h3 className="mt-5 font-display text-xl font-extrabold text-ink">Fast, honest answers</h3>
+                  <h3 className="mt-5 font-display text-xl font-extrabold text-ink">Fast and easy</h3>
                   <p className="mt-3 leading-7 text-slate-600">
-                    Upload, paste, and read your result in under 30 seconds — including a concrete
-                    next step based on your biggest skill gaps.
+                    Upload your CV, pick your city, and see your jobs in seconds — with a clear
+                    next step for every job.
                   </p>
-                  <div className="mt-5 flex flex-wrap gap-2" aria-hidden="true">{["Upload PDF","Paste role","Read score"].map((s,i)=>(<span key={s} className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold text-primary-dark">{i+1}. {s}</span>))}</div>
+                  <div className="mt-5 flex flex-wrap gap-2" aria-hidden="true">{["Upload CV","Pick city","See jobs"].map((s,i)=>(<span key={s} className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold text-primary-dark">{i+1}. {s}</span>))}</div>
                 </article>
               </Reveal>
             </div>
@@ -353,16 +353,16 @@ function Landing() {
                     A trained ML model, <span className="gradient-word">not a prompt</span>
                   </h2>
                   <p className="mt-5 leading-8 text-slate-300">
-                    JobFit extracts structured signals from both documents — skill overlap, TF-IDF
-                    text similarity, experience difference and education match — and scores them
-                    with a model selected through cross-validated benchmarking on 3,000 resume–job pairs.
+                    JobFit reads your CV and the job details, compares your skills, experience
+                    and education with what the job needs, and gives one clear score. The model
+                    was trained and tested on 3,000 CV-and-job pairs.
                   </p>
                   <p className="mt-4 text-sm leading-7 text-slate-400">
                     Accuracy is reported on our labelled dataset, whose labels follow a transparent
                     scoring rule. We state that openly: the model has learned that rule with high fidelity.
                   </p>
                   <Link to={signedIn ? "/analysis/new" : "/signup"} className="mt-8 inline-flex items-center justify-center gap-2 rounded-2xl bg-white px-7 py-3.5 font-display text-base font-extrabold text-primary-dark shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl">
-                    Try it on your resume
+                    Try it with your CV
                     <Icon className="h-5 w-5"><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></Icon>
                   </Link>
                 </div>
@@ -419,17 +419,17 @@ function Landing() {
                   Stop guessing. Start matching.
                 </h2>
                 <p className="mt-4 leading-8 text-blue-50/90">
-                  Create a free account, upload your resume, and see exactly how you match the
-                  next role you want — before you apply.
+                  Create a free account, upload your CV, and see jobs that fit you —
+                  before you apply anywhere.
                 </p>
                 <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
                   <Link to={signedIn ? "/dashboard" : "/signup"} className="inline-flex items-center justify-center gap-2 rounded-2xl bg-white px-7 py-4 font-display text-base font-extrabold text-primary-dark shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl">
                     {signedIn ? "Open your dashboard" : "Create free account"}
                     <Icon className="h-5 w-5"><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></Icon>
                   </Link>
-                  <SectionLink section="features" className="btn-ghost-dark inline-flex items-center justify-center rounded-2xl border border-white/35 bg-white/5 px-7 py-4 font-display text-base font-extrabold text-white">
-                    Explore features
-                  </SectionLink>
+                  <Link to="/api-docs" className="btn-ghost-dark inline-flex items-center justify-center rounded-2xl border border-white/35 bg-white/5 px-7 py-4 font-display text-base font-extrabold text-white">
+                    I am a developer — API
+                  </Link>
                 </div>
               </div>
             </div>
