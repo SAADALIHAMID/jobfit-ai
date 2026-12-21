@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { apiRequest } from "../api"
 import { AppNav, BackLink, CreditsPill, ErrorBanner, LabelBadge, ScoreRing, Spinner } from "../components/ui"
@@ -126,6 +126,11 @@ function JobFinder() {
   const [result, setResult] = useState(null)
   const [error, setError] = useState("")
   const [outOfCredits, setOutOfCredits] = useState(false)
+  const [cv, setCv] = useState(undefined) // undefined = loading, null = no CV yet
+  const [uploading, setUploading] = useState(false)
+  const [cvError, setCvError] = useState("")
+  const [dragging, setDragging] = useState(false)
+  const fileInputRef = useRef(null)
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -139,6 +144,12 @@ function JobFinder() {
         setUser(me)
         setCredits(me.credits)
         if (me.credits <= 0) setOutOfCredits(true)
+        try {
+          const latest = await apiRequest("/resumes/latest")
+          setCv(latest.resume)
+        } catch {
+          setCv(null)
+        }
       } catch {
         localStorage.removeItem("token")
         navigate("/login")
@@ -146,6 +157,37 @@ function JobFinder() {
     }
     load()
   }, [navigate])
+
+  async function handleCvFile(file) {
+    if (!file || uploading) return
+    setCvError("")
+    if (!file.name.toLowerCase().endsWith(".pdf")) {
+      setCvError("Please choose a PDF file for your CV.")
+      return
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setCvError("That PDF is over 5 MB. Please upload a smaller file.")
+      return
+    }
+    setUploading(true)
+    try {
+      const form = new FormData()
+      form.append("file", file)
+      const resume = await apiRequest("/resumes/upload", { method: "POST", body: form })
+      setCv(resume)
+      setResult(null)
+    } catch (err) {
+      if (err.status === 401) {
+        localStorage.removeItem("token")
+        navigate("/login")
+        return
+      }
+      setCvError(err.message)
+    } finally {
+      setUploading(false)
+      if (fileInputRef.current) fileInputRef.current.value = ""
+    }
+  }
 
   function handleLogout() {
     localStorage.removeItem("token")
@@ -221,6 +263,43 @@ function JobFinder() {
 
         <form onSubmit={handleSearch}
           className="mt-6 rounded-[1.75rem] border border-slate-200 bg-white p-5 shadow-sm animate-fade-up delay-100 sm:p-6">
+          <div
+            onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(e) => { e.preventDefault(); setDragging(false); handleCvFile(e.dataTransfer.files?.[0]) }}
+            className={`mb-5 rounded-3xl border-2 border-dashed px-5 py-5 transition ${dragging ? "border-primary bg-blue-50" : cv ? "border-teal-200 bg-teal-50/60" : "border-blue-200 bg-blue-50/60"}`}>
+            <input ref={fileInputRef} type="file" accept="application/pdf,.pdf" className="hidden"
+              aria-label="Upload your CV as a PDF"
+              onChange={(e) => handleCvFile(e.target.files?.[0])} />
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <p className="font-display text-base font-extrabold text-ink">
+                  {cv === undefined ? "Checking your CV…" : cv ? "Your CV is uploaded" : "Step 1: Upload your CV"}
+                </p>
+                <p className="mt-1 break-words text-sm leading-6 text-muted">
+                  {cv === undefined
+                    ? "One moment while we look for your saved CV."
+                    : cv
+                      ? <>Jobs will be matched to <strong className="text-ink">{cv.filename}</strong>{cv.created_at ? ` · uploaded ${new Date(cv.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : ""}. Upload a new PDF any time to replace it.</>
+                      : "Upload your CV (PDF) and we will read it, pick your city below, and find jobs that match you."}
+                </p>
+                {cvError && <p className="mt-2 text-sm font-bold text-red-700" role="alert">{cvError}</p>}
+              </div>
+              <button type="button" disabled={uploading} onClick={() => fileInputRef.current?.click()}
+                className="btn-primary inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl px-6 py-3 font-display text-sm font-extrabold text-white disabled:cursor-not-allowed disabled:opacity-60">
+                {uploading ? <Spinner className="relative z-[2] h-5 w-5" /> : (
+                  <svg className="relative z-[2] h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M12 16V4" /><path d="m6 10 6-6 6 6" /><path d="M4 20h16" />
+                  </svg>
+                )}
+                <span className="relative z-[2]">{uploading ? "Uploading…" : cv ? "Replace CV" : "Upload CV"}</span>
+              </button>
+            </div>
+            {!cv && cv !== undefined && (
+              <p className="mt-3 text-xs font-semibold text-slate-500">Drag and drop your PDF here, or use the Upload CV button. PDF only, up to 5 MB.</p>
+            )}
+          </div>
+
           <div className="grid gap-4 md:grid-cols-[1fr_220px_auto] md:items-end">
             <div className="min-w-0">
               <label htmlFor="job-keywords" className="text-sm font-extrabold text-ink">
@@ -242,7 +321,7 @@ function JobFinder() {
                 ))}
               </select>
             </div>
-            <button type="submit" disabled={searching || outOfCredits}
+            <button type="submit" disabled={searching || outOfCredits || !cv || uploading}
               className="btn-primary inline-flex items-center justify-center gap-2 rounded-2xl px-7 py-3.5 font-display text-base font-extrabold text-white disabled:cursor-not-allowed disabled:opacity-60">
               {searching ? <Spinner className="relative z-[2] h-5 w-5" /> : (
                 <svg className="relative z-[2] h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
@@ -312,8 +391,8 @@ function JobFinder() {
           <div className="mt-8 rounded-[2rem] border border-dashed border-slate-300 bg-white px-6 py-12 text-center animate-fade-up delay-200">
             <h2 className="font-display text-xl font-extrabold text-ink">Ready when you are</h2>
             <p className="mx-auto mt-2 max-w-md leading-7 text-muted">
-              Pick a location and press <strong>Find jobs</strong>. Leave keywords empty
-              and we will search using the skills in your CV.
+              Upload your CV above, pick your city, and press <strong>Find jobs</strong>.
+              Leave keywords empty and we will search using the skills in your CV.
             </p>
           </div>
         )}
