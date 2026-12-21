@@ -13,6 +13,29 @@ router = APIRouter(prefix="/resumes", tags=["Resumes"])
 MAX_FILE_SIZE = 5 * 1024 * 1024
 
 
+@router.get("/latest")
+def latest_resume(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    resume = (
+        db.query(Resume)
+        .filter(Resume.user_id == current_user.id)
+        .order_by(Resume.created_at.desc(), Resume.id.desc())
+        .first()
+    )
+    if resume is None:
+        return {"resume": None}
+    return {
+        "resume": {
+            "id": resume.id,
+            "filename": resume.filename,
+            "text_length": len(resume.extracted_text),
+            "created_at": resume.created_at,
+        }
+    }
+
+
 @router.post("/upload", response_model=ResumeResponse, status_code=status.HTTP_201_CREATED)
 async def upload_resume(
     file: UploadFile = File(...),
