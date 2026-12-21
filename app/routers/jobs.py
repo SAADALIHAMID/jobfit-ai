@@ -10,6 +10,7 @@ GET /jobs/health  - internal source status (auth-protected).
 GET /jobs/go      - legacy apply-link redirect from Step 1.
 """
 
+import asyncio
 import hashlib
 import logging
 import os
@@ -29,7 +30,8 @@ from app.models.resume import Resume
 from app.models.user import User
 from app.routers.auth import get_current_user
 from app.schemas.jobs import JobSearchRequest, JobSearchResponse
-from app.services.job_sources import search_all_sources, source_health
+from app.services.cv_titles import extract_titles, widen_titles
+from app.services.job_sources import dedupe_jobs, search_all_sources, source_health
 
 logger = logging.getLogger("jobfit.jobs")
 
@@ -66,23 +68,32 @@ def _latest_resume(db: Session, user_id: int) -> Resume | None:
             .first())
 
 
-def _derive_query(resume: Resume | None) -> str | None:
-    """Default search query from the skills in the user's latest CV."""
+def _derive_queries(resume: Resume | None) -> list[str]:
+    """Search queries from the role titles written in the user's CV.
+
+    Saad's logic: if the CV says "AI Engineer" / "Python Developer",
+    search those titles - employers write postings by title, and a
+    skills-string query returned 0 jobs for Lahore. Falls back to a
+    skills query only when no title can be read or inferred.
+    """
     if not resume:
-        return None
+        return []
     # Imported here so the ML models load only when actually needed.
     from app.services.analysis_service import extract_skills
 
     skills = extract_skills(resume.extracted_text)
-    if not skills:
-        return None
-    return " ".join(skills[:4])
+    titles = extract_titles(resume.extracted_text, skills)
+    if titles:
+        return titles
+    if skills:
+        return [" ".join(skills[:3])]
+    return []
 
 
 def _cache_key(query: str, location: str | None, remote: bool) -> str:
-    # v5: Lahore/Pakistan place matching + title-tail dedupe; older
-    # cached results must not be served.
-    raw = f"v5|{query.strip().lower()}|{(location or '').strip().lower()}|{remote}"
+    # v6: CV-title derived queries; older cached results must not be
+    # served for the new search shape.
+    raw = f"v6|{query.strip().lower()}|{(location or '').strip().lower()}|{remote}"
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
@@ -127,53 +138,88 @@ async def search_jobs(
     _rate_limit(current_user.id)
 
     resume = _latest_resume(db, current_user.id)
-    query = (payload.query or "").strip() or _derive_query(resume)
-    if not query:
+    typed = (payload.query or "").strip()
+    derived = not typed
+    queries = [typed] if typed else _derive_queries(resume)
+    if not queries:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Upload your CV first, or tell us which job you are looking for.",
         )
     location = (payload.location or "").strip() or None
-    key = _cache_key(query, location, payload.remote)
     now = datetime.now(timezone.utc)
     balance = current_user.credits or 0
 
-    cached = (db.query(JobSearchCache)
-              .filter(JobSearchCache.cache_key == key)
-              .first())
-    if cached and cached.expires_at and _aware(cached.expires_at) > now:
-        jobs = _score_jobs(cached.results, resume, payload.limit)
-        return {"query": query, "location": location, "remote": payload.remote,
-                "count": len(jobs), "cached": True,
-                "credits_charged": 0, "credits_balance": balance,
-                "message": "Repeat search — no credit charged.",
-                "jobs": jobs}
+    async def fetch(query, place):
+        """One query through cache + sources. Returns (jobs, was_cached)."""
+        key = _cache_key(query, place, payload.remote)
+        row = (db.query(JobSearchCache)
+               .filter(JobSearchCache.cache_key == key)
+               .first())
+        if row and row.expires_at and _aware(row.expires_at) > now:
+            return list(row.results or []), True
+        jobs, counts = await search_all_sources(query, place, payload.remote)
+        logger.info("job search user=%s query=%r location=%r remote=%s "
+                    "per-source=%s total=%d",
+                    current_user.id, query, place, payload.remote,
+                    counts, len(jobs))
+        expires = now + timedelta(hours=CACHE_TTL_HOURS)
+        if row:
+            row.results = jobs
+            row.created_at = now
+            row.expires_at = expires
+        else:
+            db.add(JobSearchCache(cache_key=key, query=query, location=place,
+                                  remote=payload.remote, results=jobs,
+                                  created_at=now, expires_at=expires))
+        db.flush()
+        return jobs, False
 
-    if balance < SEARCH_COST:
+    async def run_queries(query_list, place):
+        results = await asyncio.gather(
+            *(fetch(q, place) for q in query_list))
+        merged = dedupe_jobs([job for jobs, _ in results for job in jobs])
+        return merged, all(was_cached for _, was_cached in results)
+
+    # Credit check needs to know if this will hit the network, so
+    # check cache presence without fetching.
+    def all_cached(query_list, place):
+        for q in query_list:
+            row = (db.query(JobSearchCache)
+                   .filter(JobSearchCache.cache_key
+                           == _cache_key(q, place, payload.remote))
+                   .first())
+            if not (row and row.expires_at and _aware(row.expires_at) > now):
+                return False
+        return True
+
+    if balance < SEARCH_COST and not all_cached(queries, location):
         raise HTTPException(
             status_code=status.HTTP_402_PAYMENT_REQUIRED,
             detail="You are out of credits. Paid plans with more credits are coming soon.",
         )
 
-    jobs, counts = await search_all_sources(query, location, payload.remote)
-    logger.info("job search user=%s query=%r location=%r remote=%s "
-                "per-source=%s total=%d",
-                current_user.id, query, location, payload.remote, counts, len(jobs))
+    searched_for = list(queries)
+    jobs, was_cached = await run_queries(queries, location)
 
-    expires = now + timedelta(hours=CACHE_TTL_HOURS)
-    if cached:
-        cached.results = jobs
-        cached.created_at = now
-        cached.expires_at = expires
-    else:
-        db.add(JobSearchCache(cache_key=key, query=query, location=location,
-                              remote=payload.remote, results=jobs,
-                              created_at=now, expires_at=expires))
+    # Auto-widen once when a CV-derived city search is thin: broader
+    # titles first, then the same titles Pakistan-wide. The user
+    # still pays at most 1 credit for the whole search.
+    if derived and len(jobs) < 5 and not payload.remote:
+        extra = [t for t in widen_titles(queries) if t not in searched_for]
+        if extra:
+            more, extra_cached = await run_queries(extra, location)
+            searched_for += extra
+            jobs = dedupe_jobs(jobs + more)
+            was_cached = was_cached and extra_cached
+        if len(jobs) < 5 and location and location.lower() != "pakistan":
+            more, extra_cached = await run_queries(queries, "Pakistan")
+            jobs = dedupe_jobs(jobs + more)
+            was_cached = was_cached and extra_cached
 
-    # Charge only when the search actually found jobs.
+    # Charge 1 credit total, only for a fresh search that found jobs.
     charged = 0
-    message = None
-    if jobs:
+    if jobs and not was_cached:
         charged = SEARCH_COST
         current_user.credits = balance - charged
         db.add(CreditTransaction(
@@ -183,13 +229,18 @@ async def search_jobs(
             balance_after=current_user.credits,
         ))
         message = f"1 credit used. {current_user.credits} credits left."
+    elif jobs:
+        message = "Repeat search — no credit charged."
     else:
         message = "No jobs found this time — no credit charged."
     db.commit()
 
     page = _score_jobs(jobs, resume, payload.limit)
-    return {"query": query, "location": location, "remote": payload.remote,
-            "count": len(page), "cached": False,
+    return {"query": ", ".join(searched_for),
+            "searched_for": searched_for,
+            "derived_from_cv": derived,
+            "location": location, "remote": payload.remote,
+            "count": len(page), "cached": was_cached,
             "credits_charged": charged,
             "credits_balance": current_user.credits or 0,
             "message": message, "jobs": page}

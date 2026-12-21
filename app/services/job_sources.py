@@ -443,6 +443,11 @@ async def search_all_sources(query, location, remote):
     return merged, counts
 
 
+def dedupe_jobs(jobs):
+    """Public dedupe for merging results across several queries."""
+    return _dedupe(jobs)
+
+
 def source_health():
     """Internal status for the auth-protected health endpoint."""
     return {

@@ -31,6 +31,11 @@ class JobOut(BaseModel):
 
 class JobSearchResponse(BaseModel):
     query: str
+    # What was actually searched. When keywords are left empty these
+    # are the role titles read from the user's CV (e.g. ["AI Engineer",
+    # "Python Developer"]) so the UI can show them transparently.
+    searched_for: list[str] = []
+    derived_from_cv: bool = False
     location: str | None = None
     remote: bool = False
     count: int
