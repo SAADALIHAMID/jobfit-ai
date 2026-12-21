@@ -307,7 +307,7 @@ function JobFinder() {
               </label>
               <input id="job-keywords" type="text" value={keywords}
                 onChange={(e) => setKeywords(e.target.value)}
-                placeholder="Leave empty and we will use your CV skills"
+                placeholder="Leave empty and we will search the job titles in your CV"
                 maxLength={200}
                 className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-base text-ink outline-none transition placeholder:text-slate-400 focus:border-primary focus:ring-4 focus:ring-blue-100" />
             </div>
@@ -365,6 +365,11 @@ function JobFinder() {
               </h2>
               <p className="text-sm font-semibold text-muted">Best match first</p>
             </div>
+            {result.derived_from_cv && result.searched_for?.length > 0 && (
+              <p className="mt-2 text-sm font-semibold text-muted">
+                Searched for: {result.searched_for.join(", ")} — from your CV
+              </p>
+            )}
             {result.message && (
               <p className="mt-3 inline-flex rounded-full border border-teal-200 bg-teal-50 px-3.5 py-1.5 text-sm font-bold text-teal-800" role="status">
                 {result.message}
@@ -392,7 +397,7 @@ function JobFinder() {
             <h2 className="font-display text-xl font-extrabold text-ink">Ready when you are</h2>
             <p className="mx-auto mt-2 max-w-md leading-7 text-muted">
               Upload your CV above, pick your city, and press <strong>Find jobs</strong>.
-              Leave keywords empty and we will search using the skills in your CV.
+              Leave keywords empty and we will search using the job titles written in your CV.
             </p>
           </div>
         )}
