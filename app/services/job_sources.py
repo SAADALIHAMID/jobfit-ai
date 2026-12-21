@@ -1,0 +1,372 @@
+"""Job-finder Step 1: fetch jobs from every source in parallel.
+
+Saad's rule: the user must never be told where job data comes from.
+Source names live only in logs and the internal health check; they are
+stripped from every API response (see public_job()).
+
+Sources (all verified against their public docs, 21 Dec 2026):
+- JSearch (RapidAPI, Google for Jobs data incl. Pakistan) - env-gated,
+  JSEARCH_API_KEY; skipped gracefully when the key is absent.
+- Remotive, RemoteOK, Arbeitnow, Himalayas, Jobicy - keyless public APIs.
+- Adzuna - env-gated (ADZUNA_APP_ID / ADZUNA_APP_KEY), non-Pakistan only
+  (Adzuna does not cover Pakistan).
+- Jooble - env-gated (JOOBLE_API_KEY).
+
+One adapter per source, one normalized Job shape, per-source timeout,
+graceful degradation: a failing source never fails the whole search.
+Stdlib only (urllib) so no new dependency is needed.
+"""
+
+import asyncio
+import html
+import json
+import logging
+import os
+import re
+import urllib.parse
+import urllib.request
+from datetime import datetime, timezone
+
+logger = logging.getLogger("jobfit.jobs")
+
+USER_AGENT = "JobFitAI/1.0 (+https://jobfit-ai-frontend-cn47.onrender.com)"
+SOURCE_TIMEOUT_SECONDS = 12
+MAX_PER_SOURCE = 50
+
+# Adzuna country codes we can map a free-text location to. Pakistan is
+# deliberately absent: Adzuna does not cover it.
+ADZUNA_COUNTRIES = {
+    "united states": "us", "usa": "us", "uk": "gb", "united kingdom": "gb",
+    "india": "in", "germany": "de", "france": "fr", "canada": "ca",
+    "australia": "au", "netherlands": "nl", "singapore": "sg",
+    "uae": "ae", "united arab emirates": "ae",
+}
+PAKISTAN_HINTS = ("pakistan", "lahore", "karachi", "islamabad", "rawalpindi",
+                  "faisalabad", "multan", "peshawar", "quetta")
+
+
+def _clean(text, limit=4000):
+    if not text:
+        return ""
+    text = html.unescape(str(text))
+    text = re.sub(r"<[^>]+>", " ", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    return text[:limit]
+
+
+def _iso(value):
+    """Best-effort ISO timestamp from epoch seconds or an ISO string."""
+    if value in (None, ""):
+        return None
+    if isinstance(value, (int, float)):
+        try:
+            return datetime.fromtimestamp(value, tz=timezone.utc).isoformat()
+        except (OverflowError, OSError, ValueError):
+            return None
+    text = str(value).strip()
+    return text or None
+
+
+def _job(title, company, location, remote, description, apply_url, posted_at):
+    title = _clean(title, 300)
+    company = _clean(company, 200)
+    if not title or not apply_url:
+        return None
+    return {
+        "title": title,
+        "company": company,
+        "location": _clean(location, 200) or None,
+        "remote": bool(remote),
+        "description": _clean(description),
+        "apply_url": str(apply_url).strip(),
+        "posted_at": _iso(posted_at),
+    }
+
+
+def _get_json(url, headers=None, data=None):
+    req = urllib.request.Request(
+        url,
+        data=data,
+        headers={"User-Agent": USER_AGENT, "Accept": "application/json",
+                 **(headers or {})},
+        method="POST" if data is not None else "GET",
+    )
+    with urllib.request.urlopen(req, timeout=SOURCE_TIMEOUT_SECONDS) as resp:
+        return json.loads(resp.read().decode("utf-8", "replace"))
+
+
+# ---------------------------------------------------------------- adapters
+# Each adapter takes (query, location, remote) and returns normalized jobs.
+# Keyword/location narrowing for the broad keyless feeds happens centrally
+# in _filter(), because several of them ignore query parameters.
+
+def _fetch_jsearch(query, location, remote):
+    key = os.getenv("JSEARCH_API_KEY")
+    if not key:
+        return None  # not configured
+    q = query
+    if location:
+        q = f"{query} in {location}"
+    elif remote:
+        q = f"{query} remote"
+    params = {"query": q, "page": "1", "num_pages": "2"}
+    if remote:
+        params["remote_jobs_only"] = "true"
+    url = "https://jsearch.p.rapidapi.com/search?" + urllib.parse.urlencode(params)
+    payload = _get_json(url, headers={
+        "X-RapidAPI-Key": key,
+        "X-RapidAPI-Host": "jsearch.p.rapidapi.com",
+    })
+    jobs = []
+    for item in (payload.get("data") or [])[:MAX_PER_SOURCE]:
+        place = ", ".join(p for p in [item.get("job_city"),
+                                      item.get("job_state"),
+                                      item.get("job_country")] if p)
+        job = _job(item.get("job_title"), item.get("employer_name"), place,
+                   item.get("job_is_remote"), item.get("job_description"),
+                   item.get("job_apply_link"),
+                   item.get("job_posted_at_datetime_utc"))
+        if job:
+            jobs.append(job)
+    return jobs
+
+
+def _fetch_remotive(query, location, remote):
+    params = {"search": query, "limit": str(MAX_PER_SOURCE)}
+    url = "https://remotive.com/api/remote-jobs?" + urllib.parse.urlencode(params)
+    payload = _get_json(url)
+    jobs = []
+    for item in (payload.get("jobs") or [])[:MAX_PER_SOURCE]:
+        job = _job(item.get("title"), item.get("company_name"),
+                   item.get("candidate_required_location"), True,
+                   item.get("description"), item.get("url"),
+                   item.get("publication_date"))
+        if job:
+            jobs.append(job)
+    return jobs
+
+
+def _fetch_remoteok(query, location, remote):
+    payload = _get_json("https://remoteok.com/api")
+    jobs = []
+    # First array element is a legal/metadata notice, not a job.
+    for item in (payload[1:] if isinstance(payload, list) else [])[:200]:
+        if not isinstance(item, dict) or not item.get("position"):
+            continue
+        job = _job(item.get("position"), item.get("company"),
+                   item.get("location") or "Worldwide", True,
+                   item.get("description"), item.get("url") or item.get("apply_url"),
+                   item.get("date") or item.get("epoch"))
+        if job:
+            jobs.append(job)
+    return jobs
+
+
+def _fetch_arbeitnow(query, location, remote):
+    payload = _get_json("https://www.arbeitnow.com/api/job-board-api")
+    jobs = []
+    for item in (payload.get("data") or [])[:200]:
+        job = _job(item.get("title"), item.get("company_name"),
+                   item.get("location"), item.get("remote"),
+                   item.get("description"), item.get("url"),
+                   item.get("created_at"))
+        if job:
+            jobs.append(job)
+    return jobs
+
+
+def _fetch_himalayas(query, location, remote):
+    params = {"q": query, "page": "1"}
+    url = "https://himalayas.app/jobs/api/search?" + urllib.parse.urlencode(params)
+    try:
+        payload = _get_json(url)
+    except Exception:
+        payload = _get_json("https://himalayas.app/jobs/api?limit=50")
+    jobs = []
+    for item in (payload.get("jobs") or [])[:MAX_PER_SOURCE]:
+        restrictions = item.get("locationRestrictions") or []
+        place = ", ".join(str(r.get("name") if isinstance(r, dict) else r)
+                          for r in restrictions) or "Worldwide"
+        job = _job(item.get("title"), item.get("companyName"), place, True,
+                   item.get("description") or item.get("excerpt"),
+                   item.get("applicationLink") or item.get("guid"),
+                   item.get("pubDate"))
+        if job:
+            jobs.append(job)
+    return jobs
+
+
+def _fetch_jobicy(query, location, remote):
+    # tag must be 3-50 chars; send the first meaningful keyword.
+    tag = next((w for w in re.split(r"\W+", query) if len(w) >= 3), "developer")
+    params = {"count": "50", "tag": tag[:50]}
+    url = "https://jobicy.com/api/jobs?" + urllib.parse.urlencode(params)
+    payload = _get_json(url)
+    jobs = []
+    for item in (payload.get("jobs") or [])[:MAX_PER_SOURCE]:
+        job = _job(item.get("jobTitle"), item.get("companyName"),
+                   item.get("jobGeo"), True,
+                   item.get("jobDescription") or item.get("jobExcerpt"),
+                   item.get("url"), item.get("pubDate"))
+        if job:
+            jobs.append(job)
+    return jobs
+
+
+def _fetch_adzuna(query, location, remote):
+    app_id, app_key = os.getenv("ADZUNA_APP_ID"), os.getenv("ADZUNA_APP_KEY")
+    if not app_id or not app_key:
+        return None  # not configured
+    place = (location or "").lower()
+    if any(hint in place for hint in PAKISTAN_HINTS):
+        return []  # Adzuna does not cover Pakistan
+    country = next((code for name, code in ADZUNA_COUNTRIES.items()
+                    if name in place), "us" if remote or not place else None)
+    if not country:
+        return []
+    params = {"app_id": app_id, "app_key": app_key,
+              "results_per_page": "30", "what": query,
+              "content-type": "application/json"}
+    if location:
+        params["where"] = location
+    url = (f"https://api.adzuna.com/v1/api/jobs/{country}/search/1?"
+           + urllib.parse.urlencode(params))
+    payload = _get_json(url)
+    jobs = []
+    for item in (payload.get("results") or [])[:MAX_PER_SOURCE]:
+        job = _job(item.get("title"),
+                   (item.get("company") or {}).get("display_name"),
+                   (item.get("location") or {}).get("display_name"),
+                   remote, item.get("description"),
+                   item.get("redirect_url"), item.get("created"))
+        if job:
+            jobs.append(job)
+    return jobs
+
+
+def _fetch_jooble(query, location, remote):
+    key = os.getenv("JOOBLE_API_KEY")
+    if not key:
+        return None  # not configured
+    body = json.dumps({"keywords": query,
+                       "location": location or ("Remote" if remote else "")}).encode()
+    payload = _get_json(f"https://jooble.org/api/{key}",
+                        headers={"Content-Type": "application/json"}, data=body)
+    jobs = []
+    for item in (payload.get("jobs") or [])[:MAX_PER_SOURCE]:
+        job = _job(item.get("title"), item.get("company"),
+                   item.get("location"), remote, item.get("snippet"),
+                   item.get("link"), item.get("updated"))
+        if job:
+            jobs.append(job)
+    return jobs
+
+
+# name -> (adapter, env vars that must exist for it to run)
+SOURCES = {
+    "jsearch": (_fetch_jsearch, ["JSEARCH_API_KEY"]),
+    "remotive": (_fetch_remotive, []),
+    "remoteok": (_fetch_remoteok, []),
+    "arbeitnow": (_fetch_arbeitnow, []),
+    "himalayas": (_fetch_himalayas, []),
+    "jobicy": (_fetch_jobicy, []),
+    "adzuna": (_fetch_adzuna, ["ADZUNA_APP_ID", "ADZUNA_APP_KEY"]),
+    "jooble": (_fetch_jooble, ["JOOBLE_API_KEY"]),
+}
+
+# Last-run status per source, internal only (health endpoint + logs).
+_last_status = {name: {"configured": None, "ok": None, "count": None,
+                       "error": None, "checked_at": None}
+                for name in SOURCES}
+
+
+def _tokens(text):
+    return [t for t in re.split(r"[^a-z0-9+#.]+", (text or "").lower())
+            if len(t) >= 2]
+
+
+def _filter(jobs, query, location, remote):
+    """Narrow broad feeds to the search. A job survives when at least one
+    query token appears in title/company/description, and (for a named
+    place) it either matches that place or is remote/worldwide."""
+    wanted = set(_tokens(query))
+    place = (location or "").strip().lower()
+    kept = []
+    for job in jobs:
+        haystack = f"{job['title']} {job['company']} {job['description']}".lower()
+        if wanted and not any(t in haystack for t in wanted):
+            continue
+        if place and not remote:
+            job_place = (job["location"] or "").lower()
+            worldwide = any(w in job_place for w in
+                            ("worldwide", "anywhere", "remote", "global"))
+            if place not in job_place and not (job["remote"] and worldwide):
+                # Keep remote jobs only when the user did not pin a place
+                # that the job clearly excludes; named-city onsite jobs
+                # from other cities are dropped above.
+                if not job["remote"]:
+                    continue
+                if job_place and not worldwide:
+                    continue
+        kept.append(job)
+    return kept
+
+
+def _dedupe(jobs):
+    seen, unique = set(), []
+    for job in jobs:
+        key = (re.sub(r"\W+", " ", job["title"].lower()).strip(),
+               re.sub(r"\W+", " ", job["company"].lower()).strip(),
+               re.sub(r"\W+", " ", (job["location"] or "").lower()).strip())
+        if key in seen:
+            continue
+        seen.add(key)
+        unique.append(job)
+    return unique
+
+
+async def search_all_sources(query, location, remote):
+    """Fetch every configured source in parallel.
+
+    Returns (jobs, per_source_counts). per_source_counts is INTERNAL
+    (logging/health/tests) and must never be sent to the user.
+    """
+    async def run(name, adapter, env_vars):
+        configured = all(os.getenv(v) for v in env_vars)
+        _last_status[name]["configured"] = configured
+        _last_status[name]["checked_at"] = datetime.now(timezone.utc).isoformat()
+        if not configured:
+            _last_status[name].update(ok=None, count=None, error="not configured")
+            return name, []
+        try:
+            jobs = await asyncio.wait_for(
+                asyncio.to_thread(adapter, query, location, remote),
+                timeout=SOURCE_TIMEOUT_SECONDS + 3,
+            )
+            jobs = _filter(jobs or [], query, location, remote)
+            _last_status[name].update(ok=True, count=len(jobs), error=None)
+            logger.info("job source %s ok: %d jobs", name, len(jobs))
+            return name, jobs
+        except Exception as exc:  # graceful degradation, never fail search
+            _last_status[name].update(ok=False, count=0,
+                                      error=f"{type(exc).__name__}: {exc}"[:200])
+            logger.warning("job source %s failed: %s", name, exc)
+            return name, []
+
+    results = await asyncio.gather(
+        *(run(name, adapter, env) for name, (adapter, env) in SOURCES.items())
+    )
+    counts = {name: len(jobs) for name, jobs in results}
+    merged = _dedupe([job for _, jobs in results for job in jobs])
+    merged.sort(key=lambda j: j["posted_at"] or "", reverse=True)
+    return merged, counts
+
+
+def source_health():
+    """Internal status for the auth-protected health endpoint."""
+    return {
+        name: {**status,
+               "configured": all(os.getenv(v) for v in env_vars)}
+        for name, (_, env_vars) in SOURCES.items()
+        for status in [_last_status[name]]
+    }
