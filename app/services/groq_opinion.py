@@ -41,10 +41,17 @@ _MODEL_CANDIDATES = [
     "meta-llama/llama-4-scout-17b-16e-instruct",
 ]
 _working_model = None  # remembered after first success in this process
+_last_error = None  # last Groq failure, surfaced in /jobs/health (no key data)
 
 
 def groq_configured() -> bool:
-    return bool(os.getenv("GROQ_API_KEY"))
+    return bool((os.getenv("GROQ_API_KEY") or "").strip())
+
+
+def groq_status() -> dict:
+    return {"configured": groq_configured(),
+            "model": _working_model,
+            "last_error": _last_error}
 
 
 def _models_to_try() -> list:
@@ -63,21 +70,28 @@ def _opinion_key(cv_text: str, job: dict) -> str:
         (job.get("company") or "").strip().lower(),
         (job.get("apply_url") or "").strip().lower(),
     ])
-    return hashlib.sha256(f"v1|{cv_hash}|{identity}".encode()).hexdigest()
+    return hashlib.sha256(f"v2|{cv_hash}|{identity}".encode()).hexdigest()
 
 
-def _post_groq(api_key: str, model: str, messages: list) -> dict:
-    body = json.dumps({
+def _post_groq(api_key: str, model: str, messages: list,
+               json_mode: bool = True) -> dict:
+    payload = {
         "model": model,
         "messages": messages,
         "temperature": 0.3,
         "max_tokens": 900,
-        "response_format": {"type": "json_object"},
-    }).encode()
+    }
+    if json_mode:
+        payload["response_format"] = {"type": "json_object"}
+    body = json.dumps(payload).encode()
     request = urllib.request.Request(
         GROQ_URL, data=body, method="POST",
-        headers={"Authorization": f"Bearer {api_key}",
-                 "Content-Type": "application/json"},
+        headers={"Authorization": f"Bearer {api_key.strip()}",
+                 "Content-Type": "application/json",
+                 "Accept": "application/json",
+                 # Groq sits behind Cloudflare, which can 403 the
+                 # default Python-urllib user agent.
+                 "User-Agent": "JobFitAI/1.0 (+https://jobfit-ai-frontend-cn47.onrender.com)"},
     )
     with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as resp:
         return json.loads(resp.read().decode())
@@ -141,18 +155,38 @@ def _fetch_opinions(cv_text: str, jobs: list) -> dict:
         )},
     ]
 
+    global _last_error
     for model in _models_to_try():
-        try:
-            payload = _post_groq(api_key, model, messages)
-        except Exception as exc:  # noqa: BLE001 - degrade, never fail search
-            if _is_model_error(exc):
-                logger.warning("groq model %s rejected, trying next", model)
-                continue
-            logger.warning("groq opinion call failed: %s", exc)
-            return {}
+        payload = None
+        for json_mode in (True, False):
+            try:
+                payload = _post_groq(api_key, model, messages,
+                                     json_mode=json_mode)
+                break
+            except urllib.error.HTTPError as exc:
+                detail = ""
+                try:
+                    detail = exc.read().decode(errors="ignore")[:300]
+                except Exception:
+                    pass
+                _last_error = f"HTTP {exc.code} model={model}: {detail}"
+                logger.warning("groq call failed: %s", _last_error)
+                if exc.code == 400 and json_mode:
+                    continue  # some models reject json_object mode
+                payload = None
+                break
+            except Exception as exc:  # noqa: BLE001
+                _last_error = f"{type(exc).__name__}: {exc}"
+                logger.warning("groq opinion call failed: %s", exc)
+                return {}
+        if payload is None:
+            continue  # try next model on any HTTP failure
         try:
             content = payload["choices"][0]["message"]["content"]
-            parsed = json.loads(content)
+            cleaned = content.strip().strip("`")
+            if cleaned.lower().startswith("json"):
+                cleaned = cleaned[4:].strip()
+            parsed = json.loads(cleaned)
             opinions = {}
             for entry in parsed.get("opinions", []):
                 idx = entry.get("job")
@@ -161,6 +195,7 @@ def _fetch_opinions(cv_text: str, jobs: list) -> dict:
                     opinions[idx] = text
             if opinions:
                 _working_model = model
+                _last_error = None
                 logger.info("groq opinions ok model=%s jobs=%d",
                             model, len(opinions))
             return opinions

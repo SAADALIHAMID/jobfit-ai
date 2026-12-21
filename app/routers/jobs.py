@@ -31,7 +31,7 @@ from app.models.user import User
 from app.routers.auth import get_current_user
 from app.schemas.jobs import JobSearchRequest, JobSearchResponse
 from app.services.cv_titles import extract_titles, widen_titles
-from app.services.groq_opinion import attach_opinions, groq_configured
+from app.services.groq_opinion import attach_opinions, groq_status
 from app.services.job_sources import dedupe_jobs, search_all_sources, source_health
 
 logger = logging.getLogger("jobfit.jobs")
@@ -259,4 +259,4 @@ def _aware(value: datetime) -> datetime:
 @router.get("/health")
 def jobs_health(current_user: User = Depends(get_current_user)):
     return {"sources": source_health(),
-            "groq_second_opinion": {"configured": groq_configured()}}
+            "groq_second_opinion": groq_status()}
