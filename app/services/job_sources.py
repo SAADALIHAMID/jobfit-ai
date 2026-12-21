@@ -285,31 +285,63 @@ def _tokens(text):
             if len(t) >= 2]
 
 
+def _relevance(job, wanted):
+    """Word-boundary relevance score. Substring matching is not enough:
+    "ai" inside "available"/"manager" made finance and store-manager
+    jobs match an "AI Engineer" search in live testing (21 Dec 2026).
+    Title hits weigh most; a job needs a title hit, or at least two
+    distinct query tokens in the description, to survive."""
+    if not wanted:
+        return 1
+    title_tokens = set(_tokens(job["title"]))
+    company_tokens = set(_tokens(job["company"]))
+    desc_tokens = set(_tokens(job["description"]))
+    if "ai" in wanted:
+        # An "AI ..." search must actually be about AI/ML/LLM work, not
+        # any engineering job whose description happens to mention it
+        # once in passing is still allowed, but no AI-group token at
+        # all means it is not an AI job.
+        ai_group = {"ai", "ml", "llm", "genai", "nlp", "rag"}
+        if not (ai_group & (title_tokens | desc_tokens)):
+            return 0
+        wanted = (wanted - {"ai"}) | ai_group
+    title_hits = wanted & title_tokens
+    desc_hits = wanted & desc_tokens
+    if not title_hits and len(desc_hits) < min(2, len(wanted)):
+        return 0
+    score = (3 * len(title_hits) + len(wanted & company_tokens)
+             + len(desc_hits))
+    if {"ai", "ml", "llm", "genai", "nlp", "rag"} & title_tokens:
+        score += 5  # AI in the title is the strongest signal we have
+    return score
+
+
 def _filter(jobs, query, location, remote):
-    """Narrow broad feeds to the search. A job survives when at least one
-    query token appears in title/company/description, and (for a named
-    place) it either matches that place or is remote/worldwide."""
+    """Narrow broad feeds to the search, best match first. A job survives
+    on relevance (see _relevance); a remote search keeps only remote
+    jobs; a named place keeps matching-place or worldwide-remote jobs."""
     wanted = set(_tokens(query))
     place = (location or "").strip().lower()
-    kept = []
+    scored = []
     for job in jobs:
-        haystack = f"{job['title']} {job['company']} {job['description']}".lower()
-        if wanted and not any(t in haystack for t in wanted):
+        score = _relevance(job, wanted)
+        if score == 0:
+            continue
+        job_place = (job["location"] or "").lower()
+        worldwide = any(w in job_place for w in
+                        ("worldwide", "anywhere", "remote", "global"))
+        if remote and not (job["remote"] or worldwide):
             continue
         if place and not remote:
-            job_place = (job["location"] or "").lower()
-            worldwide = any(w in job_place for w in
-                            ("worldwide", "anywhere", "remote", "global"))
             if place not in job_place and not (job["remote"] and worldwide):
-                # Keep remote jobs only when the user did not pin a place
-                # that the job clearly excludes; named-city onsite jobs
-                # from other cities are dropped above.
                 if not job["remote"]:
                     continue
                 if job_place and not worldwide:
                     continue
-        kept.append(job)
-    return kept
+        scored.append((score, job))
+    scored.sort(key=lambda pair: (pair[0], pair[1]["posted_at"] or ""),
+                reverse=True)
+    return [job for _, job in scored]
 
 
 def _dedupe(jobs):
@@ -358,7 +390,9 @@ async def search_all_sources(query, location, remote):
     )
     counts = {name: len(jobs) for name, jobs in results}
     merged = _dedupe([job for _, jobs in results for job in jobs])
-    merged.sort(key=lambda j: j["posted_at"] or "", reverse=True)
+    wanted = set(_tokens(query))
+    merged.sort(key=lambda j: (_relevance(j, wanted), j["posted_at"] or ""),
+                reverse=True)
     return merged, counts
 
 
